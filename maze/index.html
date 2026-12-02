@@ -65,8 +65,8 @@ canvas#cv{display:block;border-radius:10px}
 .pad button.on{background:#4a5296;transform:translateY(2px);box-shadow:0 2px 0 #1a1f3d}
 .pad .u{left:49px;top:0}.pad .d{left:49px;bottom:0}.pad .l{left:0;top:49px}.pad .r{right:0;top:49px}
 .pad .ctr{position:absolute;left:57px;top:57px;width:36px;height:36px;border-radius:50%;background:#262c52}
-#pad2{display:none;transform:rotate(180deg);margin:max(4px,env(safe-area-inset-top)) auto 2px}
-#game.local #pad2{display:flex}
+#pad2{display:none!important;transform:rotate(180deg);margin:max(4px,env(safe-area-inset-top)) auto 2px}
+#game.local #pad2{display:flex!important}
 #game.local #hud{padding-top:2px}
 #game.local .joy{height:124px}
 #game.local .joy .base{width:116px;height:116px}
@@ -96,6 +96,14 @@ table.st td:first-child{text-align:left;color:var(--sub)}
 .help p{margin:6px 0;font-size:14px;line-height:1.55}
 .help .ic{display:inline-block;width:22px;text-align:center}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:21}
+#game .zone{flex:none;position:relative;width:calc(100% - 24px);max-width:460px;height:150px;margin:6px auto max(10px,env(safe-area-inset-bottom));border-radius:24px;background:#232955;border:2px dashed rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;touch-action:none}
+#game.local .zone{height:118px}
+#game .zone .zt{font-size:14px;color:var(--sub);text-align:center;pointer-events:none;padding:0 50px}
+#game .zone .za{position:absolute;font-size:24px;color:rgba(255,255,255,.18);pointer-events:none;transition:color .1s,transform .1s}
+#game .zone .za[data-d="1"]{top:6px;left:50%;transform:translateX(-50%)}#game .zone .za[data-d="3"]{bottom:6px;left:50%;transform:translateX(-50%)}
+#game .zone .za[data-d="4"]{left:14px;top:50%;transform:translateY(-50%)}#game .zone .za[data-d="2"]{right:14px;top:50%;transform:translateY(-50%)}
+#game .zone .za.on{color:var(--gold)}
+#pad1.p1c .za.on{color:var(--p1)}#pad2 .za.on{color:var(--p2)}
 </style>
 </head>
 <body>
@@ -159,7 +167,7 @@ table.st td:first-child{text-align:left;color:var(--sub)}
 
 <!-- 遊戲 -->
 <div class="screen" id="game">
-  <div class="pad joy" id="pad2"><div class="base"><div class="arr">▲</div><div class="arr r">▶</div><div class="arr d">▼</div><div class="arr l">◀</div><div class="knob"></div></div></div>
+  <div class="zone" id="pad2"><span class="za" data-d="1">▲</span><span class="za" data-d="2">▶</span><span class="za" data-d="3">▼</span><span class="za" data-d="4">◀</span><div class="zt">2P 在這裡滑動</div></div>
   <div id="hud">
     <div class="pc" id="p1c"><img id="h1"><div style="min-width:0"><div class="nm" id="n1"></div><div class="sc" id="s1">0</div></div><div class="pw" id="w1"></div></div>
     <div id="mid"><div id="tm">2:00</div><div id="tools"><button class="tb" id="bSnd">🔊</button><button class="tb" id="bPause">⏸</button></div></div>
@@ -167,7 +175,7 @@ table.st td:first-child{text-align:left;color:var(--sub)}
   </div>
   <div id="stage"><canvas id="cv"></canvas><div id="banner"></div>
   </div>
-  <div class="pad joy" id="pad1"><div class="base"><div class="arr">▲</div><div class="arr r">▶</div><div class="arr d">▼</div><div class="arr l">◀</div><div class="knob"></div></div></div>
+  <div class="zone" id="pad1"><span class="za" data-d="1">▲</span><span class="za" data-d="2">▶</span><span class="za" data-d="3">▼</span><span class="za" data-d="4">◀</span><div class="zt"><span id="zt1">手指往想去的方向滑一下</span></div></div>
 </div>
 
 <!-- 暫停 -->
@@ -189,14 +197,14 @@ table.st td:first-child{text-align:left;color:var(--sub)}
 <!-- 說明 -->
 <div class="ov" id="ovHelp"><div class="card help">
   <div style="font-size:20px;font-weight:800;color:var(--gold);margin-bottom:6px">怎麼玩</div>
-  <p><span class="ic">👆</span>在畫面上滑動，或按下方方向鍵，角色會一直往那個方向走，可以提前按好轉彎。</p>
+  <p><span class="ic">👆</span>手指在螢幕任何地方往上下左右<b>滑一下</b>，角色就會往那邊走，還沒到路口也可以先滑，到了會自己轉。</p><p><span class="ic">📍</span>也可以直接<b>點迷宮上的位置</b>，角色會自己走過去。</p><p><span class="ic">↪️</span>遇到轉角會自動轉彎，只有岔路才需要你決定方向。</p>
   <p><span class="ic">🪙</span>金幣 +10 分，比對手撿得多就贏！</p>
   <p><span class="ic">🥚</span>扭蛋 +50 分，還會進入「勇氣模式」8 秒：小偷變藍色害怕逃跑，撞到小偷 +200 分。</p>
   <p><span class="ic">💥</span>勇氣模式時撞到對手，可以搶走對方 100 分！</p>
   <p><span class="ic">🦹</span>平常被小偷撞到會掉 50 分，暈一下再回到起點。</p>
   <p><span class="ic">🎮</span>中間偶爾會出現遊戲機，撿到 +300 分。</p>
   <p><span class="ic">⏱</span>金幣全部撿完或時間到，分數高的人獲勝。</p>
-  <p><span class="ic">📱</span>同一支手機兩人玩：手機平放在中間，上方的方向鍵是 2P，下方是 1P；滑動也行，上半邊是 2P、下半邊是 1P。</p>
+  <p><span class="ic">📱</span>同一支手機兩人玩：手機平放在中間，螢幕上半邊給 2P 滑、下半邊給 1P 滑（這個模式不能點地圖）。</p>
   <button class="big" id="bHelpOk" style="margin-top:10px">知道了！</button>
 </div></div>
 
@@ -225,58 +233,48 @@ const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 
 /* ========== 迷宮（左半邊鏡像） ========== */
-function mirror(half){return half.map(l=>l+l.slice(0,9).split('').reverse().join(''));}
+function mirror(half){return half.map(l=>l+l.slice(0,l.length-1).split('').reverse().join(''));}
 const MAZES=[
- {name:'門市',start:[[8,16],[10,16]],rows:mirror([
-'##########',
-'#o.......#',
-'#.###.##.#',
-'#.........',
-'#.###.#.##',
-'#.....#..#',
-'#####.##.#',
-'#####.    ',
-'#####.###-',
-'     .#HHH',
-'#####.#HHH',
-'#####.####',
-'#####.    ',
-'#####.#.##',
-'#........#',
-'#.###.##.#',
-'#o........',
-'##.##.#.##',
-'#...#...##',
-'#.........',
-'##########'])},
- {name:'倉庫',start:[[8,15],[10,15]],rows:mirror([
-'##########',
-'#o...#....',
-'#.##.#.###',
-'#.........',
-'###.##.#.#',
-'#...#..#..',
-'#.#.#.####',
-'#.#...    ',
-'#.###.###-',
-'     .#HHH',
-'###.#.#HHH',
-'#...#.####',
-'#.###.    ',
-'#.....#.##',
-'#.###.#..#',
-'#o........',
-'#.#.###.##',
-'#.#...#...',
-'#.###.#.#.',
-'#.........',
-'##########'])}
+ {name:'門市',start:[[6,12],[8,12]],rows:mirror([
+'########',
+'#o.....#',
+'#.##.#..',
+'#.......',
+'##.#.###',
+'##.#....',
+'##.#.   ',
+'##.#.##-',
+'    .#HH',
+'##.#.###',
+'#....   ',
+'#.##.#.#',
+'#o......',
+'#.##.#.#',
+'#.......',
+'########'])},
+ {name:'倉庫',start:[[6,12],[8,12]],rows:mirror([
+'########',
+'#o..#...',
+'#.#.#.#.',
+'#.......',
+'#.##.###',
+'#..#....',
+'##.#.   ',
+'#..#.##-',
+'    .#HH',
+'#.##.###',
+'#.#..   ',
+'#.#.##.#',
+'#o......',
+'#.#.##.#',
+'#.......',
+'########'])}
 ];
-const W=19,H=21,EXIT=[9,7],HOME=[9,9],BONUS=[9,12],TUNNEL_ROW=9;
+const W=15,H=16,EXIT=[7,6],HOME=[7,8],BONUS=[7,10],TUNNEL_ROW=8;
 const DV=[null,[0,-1],[1,0],[0,1],[-1,0]],OPP=[0,3,4,1,2];
 const DIRS=[1,2,3,4];
 const THIEF_COL=['#b45cff','#27c4a8','#ff8a3d'];
-const SCATTER=[[18,-2],[0,-2],[0,22]];
+const SCATTER=[[16,-2],[-2,-2],[-2,17]];
 const P_SPEED=5.6,POW=8,DIFF={easy:{sp:.72,rnd:.3,dz:1,greed:.3},normal:{sp:.85,rnd:.12,dz:2,greed:.6},hard:{sp:.95,rnd:.03,dz:3,greed:.9}};
 const DIFF_NAME={easy:'簡單',normal:'普通',hard:'困難'};
 
@@ -292,8 +290,8 @@ function newGame(cfg){
   const mz=MAZES[cfg.maze],rows=mz.rows;
   const coins=new Uint8Array(W*H);let total=0;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=rows[y][x];if(c==='.'){coins[x+y*W]=1;total++;}else if(c==='o'){coins[x+y*W]=2;total++;}}
-  const players=[0,1].map(i=>({i,x:mz.start[i][0],y:mz.start[i][1],dir:0,next:i?2:4,score:0,stun:0,inv:0,pow:0,caught:false,char:cfg.chars[i],ai:cfg.ai&&cfg.ai[i]?cfg.diff:null,st:{coin:0,thief:0,caught:0,bump:0}}));
-  const thieves=[0,1,2].map(k=>({k,x:8+k,y:10,dir:1,mode:'house',rel:[1,5,12][k],sc:0,col:THIEF_COL[k]}));
+  const players=[0,1].map(i=>({i,x:mz.start[i][0],y:mz.start[i][1],dir:0,next:i?2:4,nextT:9,goal:null,score:0,stun:0,inv:0,pow:0,caught:false,char:cfg.chars[i],ai:cfg.ai&&cfg.ai[i]?cfg.diff:null,st:{coin:0,thief:0,caught:0,bump:0}}));
+  const thieves=[0,1,2].map(k=>({k,x:6+k,y:8,dir:1,mode:'house',rel:[1,5,12][k],sc:0,col:THIEF_COL[k]}));
   G={cfg,rows,coins,total,left:total,cv:0,players,thieves,tm:cfg.time,ph:'ready',rt:3.2,t:0,bonus:null,bonusN:0,ev:[],eid:0,
      fExit:bfsField(rows,EXIT[0],EXIT[1],true),fHome:bfsField(rows,HOME[0],HOME[1],true),gid:cfg.gid||Math.random().toString(36).slice(2,8),win:null,why:''};
   return G;
@@ -320,20 +318,38 @@ function dist2(a,b){let dx=Math.abs(a.x-b.x);if(dx>W/2)dx=W-dx;const dy=a.y-b.y;
 
 /* ---- 玩家 ---- */
 function choosePlayer(p){
-  if(p.ai)p.next=aiChoose(p);
-  if(p.next&&walk(G.rows,p.x+DV[p.next][0],p.y+DV[p.next][1]))p.dir=p.next;
-  else if(p.dir&&!walk(G.rows,p.x+DV[p.dir][0],p.y+DV[p.dir][1]))p.dir=0;
+  const can=k=>!!k&&walk(G.rows,p.x+DV[k][0],p.y+DV[k][1]);
+  if(p.ai){p.next=aiChoose(p);if(can(p.next))p.dir=p.next;else if(!can(p.dir))p.dir=0;return;}
+  if(p.goal){
+    if(p.x===p.goal[0]&&p.y===p.goal[1]){p.goal=null;p.dir=0;return;}
+    else{const f=bfsField(G.rows,p.goal[0],p.goal[1],false);let best=0,bd=1e9;
+      for(const k of DIRS){if(!can(k))continue;const nx=(p.x+DV[k][0]+W)%W,v=f[nx+(p.y+DV[k][1])*W];if(v>=0&&v<bd){bd=v;best=k;}}
+      if(best){p.dir=best;return;}p.goal=null;}
+  }
+  if(can(p.next)){p.dir=p.next;p.next=0;return;}
+  if(can(p.dir))return;
+  // 自動轉彎：只有一條路可以走時自己轉過去
+  const opts=DIRS.filter(k=>k!==OPP[p.dir]&&can(k));
+  p.dir=opts.length===1?opts[0]:0;
 }
+function setDir(p,d){if(!p||p.ai)return;p.goal=null;p.next=d;p.nextT=1.6;}
+function setGoal(p,x,y){if(!p||p.ai)return;if(!walk(G.rows,x,y))return;p.goal=[x,y];p.next=0;
+  // 目標在背後就立刻迴轉
+  if(p.dir&&!atCenter(p)){const f=bfsField(G.rows,x,y,false);const [tx,ty]=tileOf(p);const a=f[tx+ty*W];
+    const bx=Math.round(p.x-DV[p.dir][0]*.5),by=Math.round(p.y-DV[p.dir][1]*.5),fx=Math.round(p.x+DV[p.dir][0]*.5),fy=Math.round(p.y+DV[p.dir][1]*.5);
+    const back=f[((bx%W)+W)%W+by*W],fwd=f[((fx%W)+W)%W+fy*W];if(back>=0&&fwd>=0&&back<fwd)p.dir=OPP[p.dir];}}
 function updPlayer(p,dt){
-  if(p.stun>0){p.stun-=dt;if(p.stun<=0){p.stun=0;if(p.caught){const s=MAZES[G.cfg.maze].start[p.i];p.x=s[0];p.y=s[1];p.dir=0;p.next=0;p.caught=false;p.inv=3;}}return;}
+  if(p.stun>0){p.stun-=dt;if(p.stun<=0){p.stun=0;if(p.caught){const s=MAZES[G.cfg.maze].start[p.i];p.x=s[0];p.y=s[1];p.dir=0;p.next=0;p.goal=null;p.caught=false;p.inv=3;}}return;}
   if(p.inv>0)p.inv=Math.max(0,p.inv-dt);
   if(p.pow>0)p.pow=Math.max(0,p.pow-dt);
   // 中途立刻迴轉
   if(p.ai&&!atCenter(p)&&p.dir&&Math.random()<dt*2){const n=aiChoose(p,true);if(n===OPP[p.dir])p.next=n;}
-  if(p.next&&p.dir&&p.next===OPP[p.dir])p.dir=p.next;
+  if(!p.ai&&p.next){p.nextT-=dt;if(p.nextT<=0)p.next=0;}
+  if(p.next&&p.dir&&p.next===OPP[p.dir]){p.dir=p.next;if(!p.ai)p.next=0;}
+  if(!p.dir&&p.next&&walk(G.rows,Math.round(p.x)+DV[p.next][0],Math.round(p.y)+DV[p.next][1])&&!atCenter(p)){p.x=Math.round(p.x);p.y=Math.round(p.y);}
   // 轉彎輔助：快到路口時提早轉
   if(p.next&&p.dir&&p.next!==p.dir&&p.next!==OPP[p.dir]){const cx=Math.round(p.x),cy=Math.round(p.y);
-    if(Math.abs(p.x-cx)+Math.abs(p.y-cy)<0.42&&walk(G.rows,cx+DV[p.next][0],cy+DV[p.next][1])){p.x=cx<0?cx+W:cx>=W?cx-W:cx;p.y=cy;p.dir=p.next;}}
+    if(Math.abs(p.x-cx)+Math.abs(p.y-cy)<0.42&&walk(G.rows,cx+DV[p.next][0],cy+DV[p.next][1])){p.x=cx<0?cx+W:cx>=W?cx-W:cx;p.y=cy;p.dir=p.next;if(!p.ai)p.next=0;}}
   const sp=P_SPEED*(p.ai?DIFF[p.ai].sp:1)*(p.pow>0?1.08:1);
   stepMove(p,sp*dt,choosePlayer,false);
   // 吃東西
@@ -381,7 +397,7 @@ function updThief(t,dt){
   if(t.mode==='house'){t.rel-=dt;if(t.rel<=0){t.mode='exit';t.x=Math.round(t.x);t.y=Math.round(t.y);}return;}
   const eaten=1-G.left/G.total;
   let sp=t.mode==='eyes'?11:t.mode==='exit'?3.5:t.sc>0?3.0:(3.6+eaten*0.7+(G.cfg.diff==='hard'?0.4:G.cfg.diff==='easy'?-0.3:0));
-  if(t.mode==='roam'&&t.y===TUNNEL_ROW&&(t.x<5||t.x>13))sp*=0.55;
+  if(t.mode==='roam'&&t.y===TUNNEL_ROW&&(t.x<4||t.x>10))sp*=0.55;
   stepMove(t,sp*dt,chooseThief,t.mode!=='roam');
 }
 
@@ -602,6 +618,11 @@ function render(V,tt,dt){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   const c=V.coins;
   for(let i=0;i<W*H;i++){if(!c[i])continue;const x=i%W,y=(i/W)|0;if(c[i]===1)drawCoin(x,y,s,tt);else drawGacha(x,y,s,tt);}
+  const gm=MODE==='guest'?ON.myGoal:(G&&MODE!=='local'?G.players[myIndex()].goal:null);
+  if(gm){const me=V.players[myIndex()];if(MODE==='guest'&&Math.abs(me.x-gm[0])<.3&&Math.abs(me.y-gm[1])<.3)ON.myGoal=null;
+    const a=.5+.4*Math.sin(tt*8);ctx.strokeStyle=`rgba(255,210,90,${a})`;ctx.lineWidth=Math.max(2,s*.1);ctx.beginPath();ctx.arc((gm[0]+.5)*s,(gm[1]+.5)*s,s*.38,0,7);ctx.stroke();
+    ctx.fillStyle=`rgba(255,210,90,${a})`;ctx.beginPath();ctx.arc((gm[0]+.5)*s,(gm[1]+.5)*s,s*.1,0,7);ctx.fill();}
+  if(goalFx){goalFx.t+=dt;if(goalFx.t>.4)goalFx=null;else{ctx.strokeStyle=`rgba(255,255,255,${1-goalFx.t/.4})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc((goalFx.x+.5)*s,(goalFx.y+.5)*s,s*(.3+goalFx.t*2),0,7);ctx.stroke();}}
   if(V.bonus)drawConsole(V.bonus.x,V.bonus.y,s,tt,V.bonus.t);
   V.thieves.forEach(t=>drawThief(t,s,tt));
   const order=[0,1].sort((a,b)=>V.players[a].y-V.players[b].y);
@@ -754,6 +775,9 @@ function hud(V){
   const b=$('banner');
   if(V.ph==='ready'){const n=Math.ceil(V.rt-0.2);b.style.display='block';b.textContent=n>0?n:'開始！';if(n!==lastRT){lastRT=n;if(n>0)AU.sfx('beep');}}
   else b.style.display='none';
+  const mark=(el,p)=>{const d=p?(p.dir||0):0;el.querySelectorAll('.za').forEach(a=>a.classList.toggle('on',+a.dataset.d===d));};
+  if(MODE==='local'){mark($('pad1'),V.players[0]);mark($('pad2'),V.players[1]);}else mark($('pad1'),V.players[myIndex()]);
+  $('pad1').classList.toggle('p1c',MODE==='local');
 }
 function handleEvents(V){
   const me=myIndex();
@@ -812,41 +836,39 @@ function quitToMenu(){
 
 /* ========== 操作 ========== */
 function input(pi,d){
-  if(MODE==='guest'){if(pi!==1)return;ON.myDir=d;Net.send('in',{d});return;}
-  if(!G)return;const p=G.players[pi];if(p.ai)return;p.next=d;
+  if(MODE==='guest'){if(pi!==1)return;ON.myGoal=null;Net.send('in',{d});return;}
+  if(!G)return;setDir(G.players[pi],d);
+}
+function inputGoal(x,y){
+  if(MODE==='local'||!MODE)return;
+  if(!walk(MAZES[MODE==='guest'?ON.snap.cfg.m:G.cfg.maze].rows,x,y)){return;}
+  if(MODE==='guest'){ON.myGoal=[x,y];Net.send('in',{g:[x,y]});return;}
+  if(G)setGoal(G.players[myIndex()],x,y);
 }
 const KEYS={ArrowUp:[0,1],ArrowRight:[0,2],ArrowDown:[0,3],ArrowLeft:[0,4],w:[1,1],d:[1,2],s:[1,3],a:[1,4],W:[1,1],D:[1,2],S:[1,3],A:[1,4]};
 addEventListener('keydown',e=>{if(!$('game').classList.contains('on'))return;const k=KEYS[e.key];if(!k)return;e.preventDefault();
   let pi=k[0];if(MODE!=='local')pi=myIndex();input(pi,k[1]);});
-function bindPad(el,pi){
-  const base=el.querySelector('.base'),knob=el.querySelector('.knob'),arrs=el.querySelectorAll('.arr');let id=null,last=0;
-  const pl=()=>MODE==='local'?pi:myIndex();
-  const mv=(x,y)=>{const r=base.getBoundingClientRect();let dx=x-(r.left+r.width/2),dy=y-(r.top+r.height/2);
-    if(pi===1&&MODE==='local'){dx=-dx;dy=-dy;}
-    const L=Math.hypot(dx,dy),mx=r.width*.34,k=L>mx?mx/L:1;
-    knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;
-    if(L<12)return;const d=Math.abs(dx)>Math.abs(dy)?(dx>0?2:4):(dy>0?3:1);
-    if(d!==last){last=d;input(pl(),d);arrs.forEach((a,i)=>a.classList.toggle('on',[1,2,3,4][i]===d));}};
-  const end=()=>{id=null;el.classList.remove('drag');knob.style.transform='';arrs.forEach(a=>a.classList.remove('on'));last=0;};
-  el.addEventListener('touchstart',e=>{e.preventDefault();AU.resume();const t=e.changedTouches[0];id=t.identifier;el.classList.add('drag');mv(t.clientX,t.clientY);},{passive:false});
-  el.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===id)mv(t.clientX,t.clientY);},{passive:false});
-  el.addEventListener('touchend',e=>{for(const t of e.changedTouches)if(t.identifier===id)end();});
-  el.addEventListener('touchcancel',end);
-  el.addEventListener('mousedown',e=>{AU.resume();id='m';el.classList.add('drag');mv(e.clientX,e.clientY);
-    const mm=ev=>mv(ev.clientX,ev.clientY),mu=()=>{end();removeEventListener('mousemove',mm);removeEventListener('mouseup',mu);};
-    addEventListener('mousemove',mm);addEventListener('mouseup',mu);});
-}
-bindPad($('pad1'),0);bindPad($('pad2'),1);
+
 // 滑動
 const sw={};
-$('game').addEventListener('touchstart',e=>{AU.resume();for(const t of e.changedTouches){if(t.target.closest('button,.joy'))continue;sw[t.identifier]={x:t.clientX,y:t.clientY};}},{passive:true});
+$('game').addEventListener('touchstart',e=>{AU.resume();for(const t of e.changedTouches){if(t.target.closest('button'))continue;sw[t.identifier]={x:t.clientX,y:t.clientY,x0:t.clientX,y0:t.clientY,t0:performance.now(),moved:false};}},{passive:true});
 $('game').addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){const o=sw[t.identifier];if(!o)continue;
-  const dx=t.clientX-o.x,dy=t.clientY-o.y;if(Math.hypot(dx,dy)<18)continue;
+  const dx=t.clientX-o.x,dy=t.clientY-o.y;if(Math.hypot(dx,dy)<14)continue;o.moved=true;
   let d=Math.abs(dx)>Math.abs(dy)?(dx>0?2:4):(dy>0?3:1);
   let pi=myIndex();
   if(MODE==='local'){pi=o.y<innerHeight/2?1:0;if(pi===1)d=OPP[d];}
-  input(pi,d);sw[t.identifier]={x:t.clientX,y:t.clientY};}},{passive:false});
-$('game').addEventListener('touchend',e=>{for(const t of e.changedTouches)delete sw[t.identifier];});
+  input(pi,d);o.x=t.clientX;o.y=t.clientY;}},{passive:false});
+$('game').addEventListener('touchend',e=>{for(const t of e.changedTouches){const o=sw[t.identifier];delete sw[t.identifier];
+  if(o&&!o.moved&&performance.now()-o.t0<400)tapAt(t.clientX,t.clientY);}});
+$('game').addEventListener('touchcancel',e=>{for(const t of e.changedTouches)delete sw[t.identifier];});
+cv.addEventListener('mousedown',e=>tapAt(e.clientX,e.clientY));
+function tapAt(cx,cy){const r=cv.getBoundingClientRect();if(cx<r.left||cx>r.right||cy<r.top||cy>r.bottom)return;
+  const x=Math.floor((cx-r.left)/r.width*W),y=Math.floor((cy-r.top)/r.height*H);
+  // 點到牆壁時找最近的路
+  let best=null,bd=9;const rows=MAZES[MODE==='guest'&&ON.snap?ON.snap.cfg.m:(G?G.cfg.maze:0)].rows;
+  for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++){if(xx<0||xx>=W||yy<0||yy>=H||!walk(rows,xx,yy))continue;const d=Math.abs(xx-x)+Math.abs(yy-y);if(d<bd){bd=d;best=[xx,yy];}}
+  if(best){inputGoal(best[0],best[1]);goalFx={x:best[0],y:best[1],t:0};}}
+let goalFx=null;
 addEventListener('resize',()=>{if($('game').classList.contains('on'))layout();});
 
 /* ========== 連線模式 ========== */
@@ -858,7 +880,7 @@ $('bHost').onclick=()=>{MODE='host';ON={code:String(1000+Math.floor(Math.random(
   Net.onMsg=hostMsg;Net.connect(ON.code);showLobby();ON.timer=setInterval(()=>{if(!$('game').classList.contains('on'))sendLobby();checkPeer();},1000);};
 $('bJoin').onclick=()=>{const c=$('codeIn').value;if(c.length!==4){toast('請輸入 4 位數房間號碼');return;}joinRoom(c);};
 function joinRoom(c){MODE='guest';ON={code:c,joined:false,lastSeen:0,seq:-1,gid:null,snap:null};Net.onMsg=guestMsg;Net.connect(c);showLobby();
-  ON.timer=setInterval(()=>{if(!ON.joined)Net.send('join',{ch:S.me,nm:myName()});else Net.send('hb',{d:ON.myDir||0});checkPeer();},1000);Net.send('join',{ch:S.me,nm:myName()});}
+  ON.timer=setInterval(()=>{if(!ON.joined)Net.send('join',{ch:S.me,nm:myName()});else Net.send('hb');checkPeer();},1000);Net.send('join',{ch:S.me,nm:myName()});}
 function showLobby(){
   screen('online');$('olChoose').style.display='none';$('olCharCard').style.display='none';$('olLobby').style.display='';netUI();
   $('codeShow').textContent=ON.code;
@@ -887,7 +909,7 @@ function hostMsg(m){
   if(m.t==='join'){if(ON.guest&&ON.guest!==m.f&&Date.now()-ON.lastSeen<6000){Net.send('full',{to:m.f});return;}
     const isNew=ON.guest!==m.f;ON.guest=m.f;ON.guestChar=m.ch==='jy'?'jy':'mgr';ON.guestName=clean(String(m.nm||'對手'))||'對手';ON.lastSeen=Date.now();if(isNew&&!$('game').classList.contains('on')){toast(ON.guestName+' 加入了！');AU.sfx('bon');}lobbyGuestUI();sendLobby();return;}
   if(m.f!==ON.guest)return;ON.lastSeen=Date.now();
-  if(m.t==='in'||m.t==='hb'){if(G&&G.ph!=='end'&&m.d)G.players[1].next=m.d;}
+  if(m.t==='in'){if(G&&G.ph!=='end'){if(m.g&&m.g.length===2)setGoal(G.players[1],m.g[0]|0,m.g[1]|0);else if(m.d)setDir(G.players[1],m.d|0);}}
   else if(m.t==='again'){if(G&&G.ph==='end'){toast('對手想再玩一次！');hostStart();}}
   else if(m.t==='bye'){toast('對手離開了');ON.guest=null;if(!$('game').classList.contains('on'))lobbyGuestUI();}
 }
@@ -919,7 +941,7 @@ function guestMsg(m){
     return;}
   if(m.f!==ON.host&&ON.host)return;
   if(m.t==='st'){ON.host=m.f;ON.lastSeen=Date.now();ON.joined=true;
-    if(m.g!==ON.gid){ON.gid=m.g;ON.seq=-1;ON.view=null;ON.cfg=m.cfg;ON.coins=new Uint8Array(W*H);ON.myDir=0;
+    if(m.g!==ON.gid){ON.gid=m.g;ON.seq=-1;ON.view=null;ON.cfg=m.cfg;ON.coins=new Uint8Array(W*H);ON.myGoal=null;
       MODE='guest';setHUD(m.cfg.ch.map(c=>c==='jy'?'jy':'mgr'),(m.cfg.nm||['房主','我']).map(x=>clean(String(x))));enterGame();}
     if(m.q<=ON.seq)return;ON.seq=m.q;ON.snap=m;
     if(m.c&&(m.cv>=(ON.cvSeen||-1)||m.g!==ON.cvG)){for(let i=0;i<W*H;i++)ON.coins[i]=+m.c[i];ON.cvSeen=m.cv;ON.cvG=m.g;}
@@ -948,7 +970,7 @@ function stopConfetti(){cancelAnimationFrame(cfT);const c=$('confetti');c.getCon
 /* ========== 啟動 ========== */
 recLine();
 if(qs.get('room')&&/^\d{4}$/.test(qs.get('room'))){$('codeIn').value=qs.get('room');openOnline();setTimeout(()=>toast('選好角色後按「加入房間」',2500),300);}
-window.__game={get G(){return G;},newGame,simStep,aiChoose,MAZES,Net,get ON(){return ON;},startLocal};
+window.__game={setGoal,setDir,get G(){return G;},newGame,simStep,aiChoose,MAZES,Net,get ON(){return ON;},startLocal};
 </script>
 </body>
 </html>
