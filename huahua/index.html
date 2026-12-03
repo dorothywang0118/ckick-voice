@@ -1139,6 +1139,22 @@ const isHost=()=>me.role==='host';
 function pl(id){return G&&G.players.find(p=>p.id===id);}
 function nameOf(id){const p=pl(id);return p?p.name:'朋友';}
 const guessers=()=>G.players.filter(p=>p.id!==G.drawer);
+const online=id=>id===me.cid||Date.now()-(seenAt[id]||0)<20000;
+// 只等「還在線上」的人猜，斷線的人不會讓整題卡住
+const activeGuessers=()=>guessers().filter(p=>online(p.id));
+function allGuessed(){const a=activeGuessers();return G.correct.length>0&&a.every(p=>G.correct.some(c=>c.id===p.id));}
+function replaceId(old,nw,name){const p=pl(old);if(!p)return;p.id=nw;if(name)p.name=name;
+  if(G.scores[old]!=null){G.scores[nw]=G.scores[old];delete G.scores[old];}
+  if(G.drawer===old)G.drawer=nw;G.correct.forEach(c=>{if(c.id===old)c.id=nw;});
+  G.optUsers=G.optUsers.map(x=>x===old?nw:x);if(G.wrongs[old]){G.wrongs[nw]=G.wrongs[old];delete G.wrongs[old];}
+  Net.send('kicked',{to:old});}
+function removePlayer(id){if(!isHost()||id===G.hostId||!pl(id))return;const name=nameOf(id);
+  G.players=G.players.filter(p=>p.id!==id);G.correct=G.correct.filter(c=>c.id!==id);Net.send('kicked',{to:id});toast(name+' 已移出房間');
+  if(G.phase!=='lobby'&&G.phase!=='end'&&G.players.length<2){G.phase='end';G.endsAt=0;push();return;}
+  if(G.drawer===id){if(G.phase==='pick'){G.round--;nextRound();return;}if(G.phase==='draw'||G.phase==='finish'){endRound();return;}}
+  if(G.phase==='draw'&&allGuessed()){finishPhase();return;}
+  push();}
+function askKick(id){if(!isHost()||id===G.hostId)return;if(confirm(`要把「${nameOf(id)}」移出房間嗎？\n（重複的名字或斷線的人可以這樣清掉）`))removePlayer(id);}
 const iGuessed=()=>G&&G.correct.some(c=>c.id===me.cid);
 
 function newGame(){return {phase:'lobby',mode:'battle',per:2,time:90,cats:CATS.map(c=>c.n),cat:null,players:[{id:me.cid,name:me.name}],hostId:me.cid,
@@ -1166,7 +1182,7 @@ function hostAct(who,a,d){
       const dp=Math.round(50/guessers().length);G.scores[G.drawer]=(G.scores[G.drawer]||0)+dp;}
     G.correct.push({id:who,secs,pts,opt:usedOpt});
     Net.send('feed',{who,text:'',ok:true});addBubble(who,'',true);
-    if(G.correct.length>=guessers().length)finishPhase();else push();}
+    if(allGuessed())finishPhase();else push();}
   else if(a==='opts'&&G.phase==='draw'&&who!==G.drawer&&!G.optUsers.includes(who)){G.optUsers.push(who);push();}
   else if(a==='giveup'&&G.phase==='draw'&&who===G.drawer){endRound();}
   else if(a==='again'&&G.phase==='end'&&who===G.hostId){G.phase='lobby';G.round=0;push();}
@@ -1177,7 +1193,7 @@ function startGame(){G.scores={};G.players.forEach(p=>G.scores[p.id]=0);
 function nextRound(){
   G.round++;
   if(G.round>G.rounds){G.phase='end';G.endsAt=0;push();return;}
-  G.drawer=G.players[(G.round-1)%G.players.length].id;
+  {const n=G.players.length;let k=(G.round-1)%n;for(let t=0;t<n&&!online(G.players[k].id);t++)k=(k+1)%n;G.drawer=G.players[k].id;}
   const cats=(G.cats&&G.cats.length?G.cats:CATS.map(c=>c.n)).filter(n=>CATS.some(c=>c.n===n));
   const cands=cats.length>1?cats.filter(n=>n!==G.cat):cats;G.cat=cands[Math.random()*cands.length|0];
   // 記住這支手機出過的題目（跨局保存），同主題全部出過一輪才會重複
@@ -1195,7 +1211,7 @@ function pickWord(w){const e=WORDS.find(x=>x.w===w&&x.c===G.cat)||WORDS.find(x=>
   Object.assign(G,{phase:'draw',word:w,al:e.al,opts:shuffle([w,...others]),dur:G.time*1000,endsAt:Date.now()+G.time*1000});push();}
 function finishPhase(){Object.assign(G,{phase:'finish',dur:5000,endsAt:Date.now()+5000});push();}
 function endRound(){
-  const ok=G.correct.length>0;const L={ok,word:G.word,drawer:G.drawer,correct:G.correct.slice(),all:ok&&G.correct.length>=guessers().length};
+  const ok=G.correct.length>0;const L={ok,word:G.word,drawer:G.drawer,correct:G.correct.slice(),all:ok&&guessers().every(p=>G.correct.some(c=>c.id===p.id))};
   if(G.mode==='coop'){let s=0;if(ok){const t=G.correct[0].secs;s=t<=G.time*0.3?3:t<=G.time*0.6?2:1;if(G.correct[0].opt)s=Math.max(1,s-1);}L.st=s;G.stars+=s;}
   Object.assign(G,{phase:'reveal',last:L,dur:8000,endsAt:Date.now()+8000});push();
 }
@@ -1205,7 +1221,9 @@ setInterval(()=>{
     else if(G.phase==='finish')endRound();else if(G.phase==='reveal')nextRound();}
   tickUI();
 },250);
-setInterval(()=>{if(me.role)Net.send('ping',{});peerUI();},4000);
+setInterval(()=>{if(me.role)Net.send('ping',{});peerUI();
+  if(G&&me.role&&$('game').classList.contains('on'))chipsUI();
+  if(isHost()&&G&&G.phase==='draw'&&allGuessed())finishPhase();},4000);
 
 /* ---- 收訊息 ---- */
 function onMsg(m){
@@ -1214,11 +1232,13 @@ function onMsg(m){
     if(m.t==='hello'){
       const ex=pl(m.f);
       if(ex){ex.name=m.name;push();sendStrokes();return;}
+      // 同一個名字重新進來（重新整理、換瀏覽器、從 LINE 重開連結）→ 接回原本的位置，不會多一個分身
+      const same=G.players.find(p=>p.id!==G.hostId&&p.name===m.name);
+      if(same){replaceId(same.id,m.f,m.name);toast(m.name+' 回來了！');push();sendStrokes();return;}
       if(G.players.length<MAXP){G.players.push({id:m.f,name:m.name});if(G.phase!=='lobby')G.scores[m.f]=G.scores[m.f]||0;toast(m.name+' 加入了！');push();sendStrokes();return;}
       // 房間滿了：如果有人斷線很久，讓新的人接手他的位置（例如換了手機）
       const stale=G.players.find(p=>p.id!==G.hostId&&Date.now()-(seenAt[p.id]||0)>25000);
-      if(stale){const old=stale.id;stale.id=m.f;stale.name=m.name;if(G.scores[old]!=null){G.scores[m.f]=G.scores[old];delete G.scores[old];}
-        if(G.drawer===old)G.drawer=m.f;G.correct.forEach(c=>{if(c.id===old)c.id=m.f;});toast(m.name+' 加入了！');push();sendStrokes();}
+      if(stale){replaceId(stale.id,m.f,m.name);toast(m.name+' 加入了！');push();sendStrokes();}
       else Net.send('full',{to:m.f});
       return;}
     if(!pl(m.f))return;
@@ -1228,6 +1248,7 @@ function onMsg(m){
     if(m.t==='state'){
       if(!m.g.players.some(p=>p.id===me.cid)){if(G){toast('你已經不在這個房間了',3500);leave();}return;}
       stopHello();G=m.g;G.endsAt=m.rem?Date.now()+m.rem:0;saveSess();render();return;}
+    if(m.t==='kicked'&&m.to===me.cid){stopHello();toast('你已經離開這個房間（可能在別的地方重新加入了）',4000);leave();return;}
     if(m.t==='full'&&m.to===me.cid&&!G){stopHello();toast('這個房間已經滿 3 個人了',3500);leave();return;}
     if(m.t==='newgame'){gallery={};ss.del('hh2_gal');}
   }
@@ -1249,7 +1270,8 @@ function getName(){const n=$('nm').value.trim()||'我';ls.set('hh_name',n);retur
 $('bCreate').onclick=()=>{me={role:'host',code:String(1000+Math.floor(Math.random()*9000)),name:getName(),cid:rid()};
   Net.cid=me.cid;G=newGame();Net.connect(me.code);saveSess();render();};
 $('bJoin').onclick=()=>{const c=$('jc').value.replace(/\D/g,'');if(c.length!==4){toast('請輸入 4 位數房間號碼');return;}
-  me={role:'guest',code:c,name:getName(),cid:rid()};Net.cid=me.cid;G=null;Net.connect(c);saveSess();render();};
+  let cid=ls.get('hh2_cid_'+c);if(!cid){cid=rid();ls.set('hh2_cid_'+c,cid);}
+  me={role:'guest',code:c,name:getName(),cid};Net.cid=me.cid;G=null;Net.connect(c);saveSess();render();};
 function leave(){Net.close();stopHello();me={role:null};G=null;ss.del('hh2_sess');ss.del('hh2_G');ss.del('hh2_gal');gallery={};
   history.replaceState(null,'',location.pathname+(qs.get('brokers')?'?brokers='+qs.get('brokers'):''));Solo.stop();screen('home');['ovPick','ovWait'].forEach(hide);}
 $('bLeave1').onclick=()=>{if(confirm('確定要離開房間嗎？'))leave();};
@@ -1280,9 +1302,9 @@ function lobbyUI(){
   $('lCode').textContent=me.code;
   const ps=G?G.players:[];let h='';
   for(let i=0;i<MAXP;i++){const p=ps[i];
-    if(p)h+=`<div class="pl ok"><div class="av">${AV[i]}</div><b>${esc(p.name)}${p.id===me.cid?'（我）':''}</b><span class="note">${i===0?'房主':'已加入'}</span></div>`;
+    if(p)h+=`<div class="pl ok" data-id="${p.id}"><div class="av">${AV[i]}</div><b>${esc(p.name)}${p.id===me.cid?'（我）':''}</b><span class="note">${i===0?'房主':isHost()?'點我可移出':'已加入'}</span></div>`;
     else h+=`<div class="pl"><div class="av">⏳</div><b>${!G&&i===1?esc(me.name):'等待加入'}</b><span class="note">${i===2?'可不用等':'還沒來'}</span></div>`;}
-  $('plist').innerHTML=h;
+  $('plist').innerHTML=h;$('plist').querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>askKick(e.dataset.id));
   segSet('sMode',G?G.mode:'battle');segSet('sPer',G?G.per:2);segSet('sTime',G?G.time:90);catsUI();
   const mode=G?G.mode:'battle';
   $('modeNote').textContent=mode==='battle'?'輪流畫、其他人搶答。猜得越快分數越高，畫的人被猜中也有分。最後比誰分數高！':'大家同一隊！越快有人猜中，拿越多星星 ⭐，一起挑戰默契。';
@@ -1368,8 +1390,10 @@ function render(){
   lastPhaseKey=key;wake();
 }
 function chipsUI(){const c=$('scoreChips');
-  if(G.mode==='coop'){c.innerHTML=`<span>🤝 合作 ⭐ ${G.stars}</span>`;return;}
-  c.innerHTML=G.players.map(p=>`<span class="${p.id===G.drawer?'dr':''}">${p.id===G.drawer?'✏️':''}${esc(p.name)} ${G.scores[p.id]||0}</span>`).join('');}
+  if(G.mode==='coop'){c.innerHTML=`<span>🤝 合作 ⭐ ${G.stars}</span>`+G.players.filter(p=>p.id!==G.hostId).map(p=>`<span data-id="${p.id}" style="${online(p.id)?'':'opacity:.45'}">${esc(p.name)}${online(p.id)?'':' 💤'}</span>`).join('');
+    c.querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>askKick(e.dataset.id));return;}
+  c.innerHTML=G.players.map(p=>`<span data-id="${p.id}" class="${p.id===G.drawer?'dr':''}" style="${online(p.id)?'':'opacity:.45'}">${p.id===G.drawer?'✏️':''}${esc(p.name)} ${G.scores[p.id]||0}${online(p.id)?'':' 💤'}</span>`).join('');
+  c.querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>askKick(e.dataset.id));}
 function gameUI(changed){
   fitCanvas();chipsUI();
   const iDraw=G.drawer===me.cid,ph=G.phase;
@@ -1429,7 +1453,7 @@ function tickUI(){
 function connUI(){const n=Net.up();$('lConn').textContent=n?'🟢 已連線':'🟡 連線中…';$('gConn').textContent=n?'🟢':'🟡';peerUI();}
 function peerUI(){if(!G||!me.role||G.phase==='lobby'){$('gWarn').style.display='none';return;}
   const away=G.players.filter(p=>p.id!==me.cid&&seenAt[p.id]&&Date.now()-seenAt[p.id]>12000);
-  $('gWarn').style.display=away.length?'block':'none';$('gWarn').textContent=away.map(p=>p.name).join('、')+' 好像斷線了，等一下…（請保持畫面開著）';}
+  $('gWarn').style.display=away.length?'block':'none';$('gWarn').textContent=away.map(p=>p.name).join('、')+' 好像斷線了。'+(isHost()?'這題不會等他；如果是重複的分身，點上面的名字就能移出。':'這題不會等他，可以繼續玩。');}
 
 /* ---- 畫作收藏 ---- */
 function snap(){try{const S=360,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,S,S);x.drawImage(cv,0,0,S,S);
