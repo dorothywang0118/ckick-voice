@@ -529,9 +529,7 @@ function drawGuide(){if(st!=='play'||!D.guide)return;const x=sleigh.x,y=sleigh.y
       if(ci<0&&gy>=roofAt(b,wx)-4){hit='roof';break}}}
   const n=Math.max(2,Math.round(pts.length*D.guide));cx.setLineDash([4,7]);cx.lineWidth=2.5;
   cx.strokeStyle='rgba(255,255,255,.4)';cx.beginPath();cx.moveTo(x+6,y+34);for(let i=0;i<n;i++)cx.lineTo(pts[i][0],pts[i][1]);cx.stroke();cx.setLineDash([]);
-  if(D.guide>=1){const [ex,ey]=pts[pts.length-1];const col=hit==='chim'?'#7dffb0':hit==='fire'?'#ff7b5a':'rgba(255,255,255,.7)';
-    cx.strokeStyle=col;cx.lineWidth=3;cx.beginPath();cx.arc(ex,ey,7,0,7);cx.stroke();
-    if(hit==='chim'&&hb){cx.strokeStyle='rgba(125,255,176,.9)';cx.lineWidth=3;cx.beginPath();cx.arc(hb[0],hb[1]-2,hb[2].cw/2+8,0,7);cx.stroke()}}}
+}
 function drawWeather(){for(const s of weather){if(SC.snow){cx.fillStyle='rgba(255,255,255,.85)';cx.beginPath();cx.arc(s.x,s.y,s.r,0,7);cx.fill()}
   else if(SC.petals){if(s.r<1.6)continue;cx.fillStyle='rgba(255,190,210,.8)';cx.beginPath();cx.ellipse(s.x,s.y,4,2.4,s.w+t,0,7);cx.fill()}
   else{if(s.r<1.8||s.y>GROUND)continue;const a=.5+.5*Math.sin(t*3+s.w*3);cx.fillStyle=`rgba(255,236,150,${.18*a})`;cx.beginPath();cx.arc(s.x,s.y,4.5,0,7);cx.fill();cx.fillStyle=`rgba(255,243,160,${a})`;cx.beginPath();cx.arc(s.x,s.y,2,0,7);cx.fill()}}}
