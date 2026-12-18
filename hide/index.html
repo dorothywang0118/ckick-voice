@@ -107,16 +107,16 @@ canvas{display:block;touch-action:none}
 </div>
 
 <div class="ov" id="ovStart"><div class="card">
- <div class="big">🦎🏠🔦</div>
+ <div class="big">🦎🏠👀</div>
  <h1>躲貓貓</h1>
  <p class="small">你是小人國的小小人，在巨大的世界裡玩躲貓貓。<br>擺個姿勢、用手指把自己塗成背後的顏色，就能「隱形」！<br>場景隨機：房間、花園、海邊、甜點桌、遊戲店、聖誕夜…</p>
  <button class="mode" data-m="hide">🙈 躲起來</button>
- <button class="mode" data-m="seek">🔦 抓人</button>
+ <button class="mode" data-m="seek">👀 抓人</button>
  <button class="mode" data-m="net">📱 線上一起玩</button>
 </div></div>
 
 <div class="ov hide" id="ovNet"><div class="card">
- <div class="big">📱🔦📱</div>
+ <div class="big">📱👀📱</div>
  <h1>線上一起玩</h1>
  <div id="netA">
   <p class="small">兩支手機都打開這個網頁：一人建立房間，<br>另一人輸入房號加入。輪流一人躲、一人抓。</p>
@@ -144,7 +144,7 @@ canvas{display:block;touch-action:none}
  <div class="big">🙈📱</div>
  <h1 id="covT">躲好了！</h1>
  <p id="covP">把手機交給找的人，<br>躲的人不可以偷偷提示喔～</p>
- <button class="b" id="bCover">🔦 我是找的人，開始找！</button>
+ <button class="b" id="bCover">👀 我是找的人，開始找！</button>
 </div></div>
 
 <div class="ov hide" id="ovRes"><div class="card">
@@ -662,14 +662,14 @@ function aiHide(){const keys=Object.keys(POSES);pose=pickOne(keys);buildPose();
 
 /* ---------- hunt (player seeks) ---------- */
 let flashes=2,flash=null;
-function updFlashBtn(){const f=$('bFlash');f.style.display=phase==='hunt'?'block':'none';f.textContent='🔦 手電筒 ×'+flashes;f.disabled=!flashes||!!flash}
+function updFlashBtn(){const f=$('bFlash');f.style.display='none';f.textContent='🔦 手電筒 ×'+flashes;f.disabled=!flashes||!!flash}
 function useFlash(){if(phase!=='hunt'||!flashes||flash)return;flashes--;const S=scale();flash={x:cam.x-150,end:cam.x+SW/S+150,hit:false};tone(500,.12);updFlashBtn();if(mode==='net')Net.send('flash',{n:netN,x:flash.x,e:flash.end})}
-function updFlash(dt){if(!flash)return;flash.x+=(flash.end-flash.x>0?Math.max(500,(flash.end-flash.x)*0+700):0)*dt;if(!flash.hit&&Math.abs(flash.x-me.x)<30){flash.hit=true;glintT=.6}if(flash.x>=flash.end){flash=null;updFlashBtn()}}
+function updFlash(dt){if(!flash)return;flash.x+=(flash.end-flash.x>0?Math.max(500,(flash.end-flash.x)*0+700):0)*dt;if(!flash.hit&&Math.abs(flash.x-me.x)<30){flash.hit=true}if(flash.x>=flash.end){flash=null;updFlashBtn()}}
 
 function startHunt(){phase='hunt';chances=3;flashes=2;flash=null;setTimeout(updFlashBtn,0);huntT=0;timeLeft=mode==='seek'?50:60;if(mode==='net')$('ovWait').classList.add('hide');misses=[];
- $('bot').style.display='none';$('hint').style.display='block';$('hint').textContent='點你覺得有人躲著的地方！用 🔦 照照看，小人會微微閃';
+ $('bot').style.display='none';$('hint').style.display='block';$('hint').textContent='點你覺得有人躲著的地方！放大仔細看喔';
  $('room').textContent='🏠 '+themeName+(mode==='duo'?'・玩家'+(3-duoTurn)+'找':mode==='net'?'・換你抓':'');updHearts();
- cam.z=SW<SH?1.35:1.05;cam.x=rnd(0,maxX());cam.y=maxY()*.7;clampCam();toast('🔦 開始找！有 3 次機會')}
+ cam.z=SW<SH?1.35:1.05;cam.x=rnd(0,maxX());cam.y=maxY()*.7;clampCam();toast('👀 開始找！有 3 次機會')}
 function updHearts(){$('goal').textContent='❤️'.repeat(chances)+'🤍'.repeat(3-chances)}
 function huntTap(w){if(phase!=='hunt')return;
  if(onMe(w,Math.max(8,14/scale()))){found=true;if(mode==='net')Net.send('tap',{n:netN,x:w.x,y:w.y,ok:1});endHunt(true);return}
@@ -683,7 +683,7 @@ function endHunt(ok){phase='result';flash=null;updFlashBtn();$('hint').style.dis
 let reveal=false;
 function showHuntResult(ok){if(mode==='net'){netResult(ok);return}const sc=score(),used=Math.round(huntT);
  if(mode==='duo'){const hider=duoTurn,seeker=3-duoTurn;if(ok)duoScore[seeker-1]++;else duoScore[hider-1]++;
-  $('resImg').src=ok?SMILE:POUT;$('resT').textContent=ok?'🔦 玩家'+seeker+' 找到了！':'🙈 玩家'+hider+' 躲成功！';
+  $('resImg').src=ok?SMILE:POUT;$('resT').textContent=ok?'👀 玩家'+seeker+' 找到了！':'🙈 玩家'+hider+' 躲成功！';
   $('resPct').textContent='比分 '+duoScore[0]+' : '+duoScore[1];
   $('resP').innerHTML='躲的隱身度 '+sc+'%'+(ok?'，花了 '+used+' 秒找到':'')+'<br>下一輪換<b>玩家'+seeker+'</b>躲';
   $('bNext').textContent='換人躲（新房間）';$('bRetry').style.display='none'}
@@ -697,12 +697,12 @@ let beam=null,found=null;
 function startSeek(){phase='seek';$('bot').style.display='none';$('hint').style.display='none';
  const sc=score();const hidden=sc>=goalPct();cam.z=1;clampCam();
  beam={x:-260,hold:0,hidden,sc,end:false,passed:false};
- $('seekImg').src=SMILE;$('seeker').classList.add('on');setTimeout(()=>sayIt('躲好了嗎？我要來找囉～🔦'),300);setTimeout(()=>{if(phase==='seek')$('say').classList.remove('on')},2400);
+ $('seekImg').src=SMILE;$('seeker').classList.add('on');setTimeout(()=>sayIt('躲好了嗎？我要來找囉～👀'),300);setTimeout(()=>{if(phase==='seek')$('say').classList.remove('on')},2400);
  tone(520,.2);setTimeout(()=>tone(660,.2),220)}
 function updSeek(dt){if(!beam)return;const S=scale(),viewW=SW/S;
  if(beam.hold>0){beam.hold-=dt;if(beam.hold<=0){if(!beam.hidden){finishSeek(false);return}sayIt('咦……？好像沒有人？',POUT);beam.hold=0;beam.passed=true}}
  else{beam.x+=Math.max(380,WW/6.5)*dt;
-  if(!beam.passed&&Math.abs(beam.x-me.x)<20){beam.hold=1.8;glintT=.6;sayIt('嗯……？',SMILE);tone(330,.25);tone(1600,.08)}
+  if(!beam.passed&&Math.abs(beam.x-me.x)<20){beam.hold=1.8;sayIt('嗯……？',SMILE);tone(330,.25);tone(1600,.08)}
   if(beam.x>WW+260&&!beam.end){beam.end=true;finishSeek(true)}}
  cam.x=beam.x-viewW/2;cam.y=me.y-MH/2-(viewBot-viewTop)/2/S+40/S;clampCam()}
 function finishSeek(hidden){phase='result';found=!hidden;
@@ -737,9 +737,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  if(found||reveal){ctx.strokeStyle=found?'#ff4d6d':'#ffd166';ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(me.x,me.y-MH/2,MW*.6,MH*.6,0,0,7);ctx.stroke()}
  for(const m of misses){ctx.strokeStyle='#ff4d6d';ctx.lineWidth=7;ctx.lineCap='round';const r=16;ctx.globalAlpha=Math.max(.35,1-(T-m.t)*.5);ctx.beginPath();ctx.moveTo(m.x-r,m.y-r);ctx.lineTo(m.x+r,m.y+r);ctx.moveTo(m.x+r,m.y-r);ctx.lineTo(m.x-r,m.y+r);ctx.stroke();ctx.globalAlpha=1}
  if(flash){ctx.save();const p=new Path2D();p.rect(-500,-500,WW+1000,WH+1000);p.ellipse(flash.x,560,200,520,0,0,Math.PI*2);ctx.fillStyle='rgba(12,10,30,.55)';ctx.fill(p,'evenodd');ctx.restore()}
- if(beam){ctx.save();const p=new Path2D();p.rect(-500,-500,WW+1000,WH+1000);p.ellipse(beam.x,560,230,520,0,0,Math.PI*2);ctx.fillStyle='rgba(12,10,30,.78)';ctx.fill(p,'evenodd');
-  const g=ctx.createRadialGradient(beam.x,560,40,beam.x,560,330);g.addColorStop(0,'rgba(255,245,200,.22)');g.addColorStop(1,'rgba(255,245,200,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(beam.x,560,230,520,0,0,7);ctx.fill();
-  if(found){ctx.fillStyle='#ff4d6d';ctx.font='bold 54px sans-serif';ctx.textAlign='center';ctx.fillText('!',me.x,me.y-MH-10)}ctx.restore()}
+ if(beam){ctx.save();if(found){ctx.fillStyle='#ff4d6d';ctx.font='bold 54px sans-serif';ctx.textAlign='center';ctx.fillText('!',me.x,me.y-MH-10)}ctx.restore()}
  for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.l-=dt;if(f.l<=0){FX.splice(i,1);continue}f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=300*dt;ctx.globalAlpha=Math.min(1,f.l*2);ctx.fillStyle=f.c;star(ctx,f.x,f.y,f.s);ctx.globalAlpha=1}
  requestAnimationFrame(frame)}
 function star(c,x,y,r){c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.45:r;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath();c.fill()}
