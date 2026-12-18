@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>小魔法 Do Re Mi</title>
+<style>
+:root{--ink:#3d2f55;--card:#fffaf3;--soft:#8a7aa3;--line:#eadcf5;--acc:#9b6bff;--acc2:#ff8fb8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#1d1838;color:var(--ink);overflow:hidden;
+ font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+#sceneWrap{position:relative;flex:1;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;z-index:3}
+.ib{border:0;border-radius:14px;background:rgba(255,255,255,.88);color:var(--ink);font:inherit;font-size:15px;font-weight:700;padding:7px 11px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.ib:active{transform:scale(.95)}
+#title{flex:1;text-align:center;color:#fff;font-weight:800;font-size:17px;text-shadow:0 2px 6px rgba(0,0,0,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sing{position:absolute;right:10px;bottom:10px;z-index:3;background:rgba(255,255,255,.9);border-radius:14px;padding:5px 10px;font-size:13px;font-weight:700;display:none;align-items:center;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#singNote{font-size:18px;min-width:34px;text-align:center}
+#tuner{position:relative;width:70px;height:10px;border-radius:5px;background:linear-gradient(90deg,#ffb3b3,#c9f2c9 35%,#c9f2c9 65%,#ffb3b3)}
+#needle{position:absolute;top:-3px;width:4px;height:16px;border-radius:2px;background:var(--ink);left:33px;transition:left .08s}
+#toast{position:absolute;left:50%;top:22%;transform:translate(-50%,0);background:rgba(255,255,255,.95);padding:8px 16px;border-radius:16px;font-weight:800;font-size:16px;z-index:4;display:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#card{background:var(--card);border-radius:22px 22px 0 0;padding:10px 10px 6px;margin-top:-16px;position:relative;z-index:2}
+#spellName{text-align:center;font-weight:800;font-size:15px;color:var(--soft);min-height:20px}
+#notes{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;padding:8px 0 6px;min-height:60px;align-items:center}
+.nb{width:44px;height:44px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff;opacity:.35;border:3px solid transparent;transition:transform .15s,opacity .15s;line-height:1}
+.nb.sm{width:38px;height:38px;font-size:12px}
+.nb small{font-size:10px;opacity:.9;margin-top:2px}
+.nb.done{opacity:1}
+.nb.cur{opacity:1;border-color:#3d2f55;transform:scale(1.15);animation:bob 1s ease-in-out infinite}
+.nb.lit{transform:scale(1.25);box-shadow:0 0 0 4px #fff,0 0 16px 6px rgba(255,220,120,.9)}
+.nb.bad{animation:shake .35s}
+@keyframes bob{50%{transform:scale(1.15) translateY(-3px)}}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#freeHint{text-align:center;color:var(--soft);font-size:13px;padding:6px 0 10px;display:none}
+#keys{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:4px 8px calc(env(safe-area-inset-bottom) + 10px);background:var(--card)}
+.key{height:74px;border:0;border-radius:12px 12px 16px 16px;font:inherit;font-weight:800;color:#fff;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:8px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15);transition:transform .08s,filter .08s}
+.key small{font-size:11px;opacity:.85}
+.key:active,.key.on{transform:translateY(3px);filter:brightness(1.15);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15),0 0 14px rgba(255,255,255,.8)}
+.ov{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(20,14,40,.55)}
+.ov.hide{display:none}
+.panel{background:var(--card);border-radius:24px;padding:20px 18px;width:100%;max-width:380px;max-height:92vh;overflow:auto;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.panel h1{margin:4px 0 2px;font-size:28px;background:linear-gradient(90deg,#ff6b6b,#ffa94d,#ffd43b,#69db7c,#4dabf7,#9775fa,#f783ac);-webkit-background-clip:text;background-clip:text;color:transparent}
+.panel h2{margin:2px 0 8px;font-size:21px}
+.panel p{margin:6px 0;color:var(--soft);font-size:14px;line-height:1.55}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:13px;margin:9px 0 0;font:inherit;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(135deg,#9b6bff,#ff8fb8);box-shadow:0 4px 0 rgba(90,50,150,.35)}
+.btn.alt{background:#efe6fb;color:var(--ink);box-shadow:0 4px 0 #ddd0ef}
+.btn:active{transform:translateY(2px)}
+.err{background:#fff0f0;color:#a33;border-radius:12px;padding:10px;font-size:13px;text-align:left;line-height:1.6;margin-top:10px}
+.book{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sp{border:0;border-radius:16px;padding:10px 6px;font:inherit;background:#f4ecff;color:var(--ink);font-weight:800;font-size:14px;text-align:center}
+.sp .em{font-size:24px;display:block}
+.sp .st{font-size:12px;color:#f0a500;letter-spacing:1px;display:block;min-height:15px}
+.sp .ns{font-size:10px;color:var(--soft);display:block;font-weight:600}
+.sp.lock{opacity:.4}
+.sp:active{transform:scale(.96)}
+#calBig{font-size:46px;font-weight:900;color:#ff6b6b;margin:6px 0}
+#calBar{height:12px;border-radius:6px;background:#eee;overflow:hidden;margin:10px 0}
+#calFill{height:100%;width:0;background:linear-gradient(90deg,#ff6b6b,#ffd43b)}
+.stars{font-size:34px;color:#f0a500;letter-spacing:4px;margin:4px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sceneWrap">
+    <canvas id="cv"></canvas>
+    <div id="top">
+      <button class="ib" id="bBook">📖</button>
+      <div id="title">小魔法 Do Re Mi</div>
+      <button class="ib" id="bListen">🔊 聽</button>
+    </div>
+    <div id="sing"><span>🎤</span><span id="singNote">—</span><div id="tuner"><div id="needle"></div></div></div>
+    <div id="toast"></div>
+  </div>
+  <div id="card">
+    <div id="spellName"></div>
+    <div id="notes"></div>
+    <div id="freeHint">隨便唱或按，唱對學過的咒語就會再變一次魔法 ✨</div>
+  </div>
+  <div id="keys"></div>
+</div>
+
+<!-- 開始 -->
+<div class="ov" id="ovStart"><div class="panel">
+  <div style="font-size:46px">🪄</div>
+  <h1>小魔法 Do Re Mi</h1>
+  <p>唱出咒語上的音符，就能讓夜晚的花園<br>開花、下雨、出彩虹…<br>把十個魔法都學會，會有神秘的人出現喔！</p>
+  <button class="btn" id="bMic">🎤 用唱的施魔法</button>
+  <button class="btn alt" id="bTouch">🎹 用按的施魔法</button>
+  <p style="font-size:12px;margin-top:12px">用唱的時建議戴耳機，或在安靜的地方玩</p>
+</div></div>
+
+<!-- 麥克風授權 -->
+<div class="ov hide" id="ovPerm"><div class="panel">
+  <div style="font-size:40px">🎤</div>
+  <h2>要用麥克風聽你唱歌</h2>
+  <p>按下面的按鈕，手機會問你能不能用麥克風，請按「允許」。聲音只在手機裡分析，不會錄下來。</p>
+  <button class="btn" id="bPermAsk">允許使用麥克風</button>
+  <div class="err" id="permErr" style="display:none"></div>
+  <button class="btn alt" id="bPermTouch">改用按的玩</button>
+  <button class="btn alt" id="bPermBack">返回</button>
+</div></div>
+
+<!-- 校正 Do -->
+<div class="ov hide" id="ovCal"><div class="panel">
+  <h2>先唱一聲「Do～」</h2>
+  <p>用你覺得最舒服的高度，拉長唱「Do～～」大約兩秒。<br>我會把它當成你的 Do，之後的 Re、Mi 都跟著它走。</p>
+  <div id="calBig">Do～</div>
+  <div id="calBar"><div id="calFill"></div></div>
+  <p id="calMsg">等你開口…</p>
+  <button class="btn alt" id="bCalHear">🔊 先聽一下標準的 Do</button>
+  <button class="btn alt" id="bCalSkip">跳過，用標準音</button>
+</div></div>
+
+<!-- 魔法書 -->
+<div class="ov hide" id="ovBook"><div class="panel">
+  <h2>📖 魔法書</h2>
+  <p id="bookSub">選一個咒語來練習</p>
+  <div class="book" id="book"></div>
+  <button class="btn" id="bFree">✨ 自由魔法</button>
+  <button class="btn alt" id="bReCal" style="display:none">🎤 重新唱 Do</button>
+  <button class="btn alt" id="bHome">回到首頁</button>
+</div></div>
+
+<!-- 成功 -->
+<div class="ov hide" id="ovWin"><div class="panel">
+  <div id="winEm" style="font-size:48px">🌸</div>
+  <h2 id="winTitle">開花魔法成功！</h2>
+  <div class="stars" id="winStars">★★★</div>
+  <p id="winMsg"></p>
+  <button class="btn" id="bNext">下一個魔法</button>
+  <button class="btn alt" id="bAgain">再施一次</button>
+  <button class="btn alt" id="bToBook">📖 魔法書</button>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null}}
+
+/* ---------- 音符 ---------- */
+const N=[
+ {n:'Do',j:'1',c:'#ff6b6b',s:0},{n:'Re',j:'2',c:'#ff9f43',s:2},{n:'Mi',j:'3',c:'#f5c518',s:4},
+ {n:'Fa',j:'4',c:'#51c46a',s:5},{n:'Sol',j:'5',c:'#3fa7f5',s:7},{n:'La',j:'6',c:'#8e6cf5',s:9},{n:'Si',j:'7',c:'#f06ba3',s:11}];
+const PC2I={0:0,2:1,4:2,5:3,7:4,9:5,11:6};
+const D=0,R=1,M=2,F=3,S=4,L=5,T=6;
+const SPELLS=[
+ {id:'flower',name:'開花魔法',em:'🌸',seq:[D,R,M],msg:'小花一朵一朵打開了！'},
+ {id:'rain',name:'下雨魔法',em:'🌧️',seq:[M,R,D],msg:'滴滴答答，草地喝飽水變綠了。'},
+ {id:'rainbow',name:'彩虹魔法',em:'🌈',seq:[D,M,S],msg:'夜空掛上一道彩虹！'},
+ {id:'meteor',name:'流星魔法',em:'🌠',seq:[S,M,D],msg:'流星咻咻劃過，快許願！'},
+ {id:'butterfly',name:'蝴蝶魔法',em:'🦋',seq:[D,R,M,F,S],msg:'蝴蝶在花朵間飛來飛去。'},
+ {id:'snow',name:'雪花魔法',em:'❄️',seq:[S,F,M,R,D],msg:'下雪了，山頭戴上白帽子。'},
+ {id:'twinkle',name:'小星星魔法',em:'⭐',seq:[D,D,S,S,L,L,S],msg:'一閃一閃亮晶晶，滿天都是小星星。',tip:'同一個音要唱兩次時，中間斷一下喔'},
+ {id:'sheep',name:'小綿羊魔法',em:'🐑',seq:[M,R,D,R,M,M,M],msg:'咩～小綿羊跑來散步了。',tip:'三個 Mi 要分開唱：Mi、Mi、Mi'},
+ {id:'firework',name:'生日煙火魔法',em:'🎆',seq:[S,S,L,S,D,T],msg:'砰！砰！祝你生日快樂！',tip:'就是〈生日快樂〉的第一句'},
+ {id:'boss',name:'召喚魔法',em:'💝',seq:[D,R,M,F,S,L,T,D],msg:'店長被你的歌聲召喚來了！',tip:'從 Do 一路唱到高音的 Do'},
+];
+let prog={}; try{prog=JSON.parse(store('drm_prog')||'{}')||{};}catch(e){prog={}}
+function saveProg(){store('drm_prog',JSON.stringify(prog));}
+function unlocked(i){return i===0||!!prog[SPELLS[i-1].id];}
+
+/* ---------- 聲音 ---------- */
+let AC=null;
+function ac(){ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); return AC; }
+let doHz=+(store('drm_do')||0)||261.63;
+let muteUntil=0;
+function noteHz(i,oct){return doHz*Math.pow(2,(N[i].s+(oct||0)*12)/12);}
+function tone(hz,dur,vol,when){
+  try{const c=ac(),t=c.currentTime+(when||0);
+    const g=c.createGain();g.connect(c.destination);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    [[1,'triangle'],[2,'sine']].forEach(([m,tp],k)=>{const o=c.createOscillator();o.type=tp;o.frequency.value=hz*m;
+      const gg=c.createGain();gg.gain.value=k?0.25:1;o.connect(gg);gg.connect(g);o.start(t);o.stop(t+dur+0.05);});
+    muteUntil=Math.max(muteUntil,performance.now()+((when||0)+dur)*1000+250);
+  }catch(e){}
+}
+function playNote(i,hi){ tone(noteHz(i,hi?1:0),0.5,mode==='mic'?0.18:0.25); }
+function chime(){ [0,4,7,12].forEach((s,k)=>tone(doHz*2*Math.pow(2,s/12),0.4,0.08,k*0.08)); }
+
+/* ---------- 麥克風音高 ---------- */
+const mic={on:false,an:null,buf:null,f:0,noise:0.004};
+async function startMic(){
+  const c=ac();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) throw new Error('nomedia');
+  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
+  try{ if(c.state!=='running') await c.resume(); }catch(e){}
+  const src=c.createMediaStreamSource(st); mic.an=c.createAnalyser(); mic.an.fftSize=2048; src.connect(mic.an);
+  mic.buf=new Float32Array(mic.an.fftSize); mic.on=true;
+}
+function detect(){
+  if(!mic.on){mic.f=0;return;}
+  const b=mic.buf; mic.an.getFloatTimeDomainData(b);
+  const sr=AC.sampleRate, W=1024;
+  let s=0; for(let i=0;i<b.length;i++) s+=b[i]*b[i];
+  const rms=Math.sqrt(s/b.length);
+  if(rms<mic.noise*1.8) mic.noise=mic.noise*0.97+rms*0.03; else mic.noise=Math.min(0.05,mic.noise*1.0008);
+  const thr=Math.max(0.01,mic.noise*3);
+  if(rms<thr){mic.f=0;return;}
+  const minLag=Math.floor(sr/1100), maxLag=Math.min(Math.floor(sr/75),b.length-W-1);
+  const nsdf=new Float32Array(maxLag+2);
+  for(let lag=minLag;lag<=maxLag;lag++){let r=0,m=0;for(let i=0;i<W;i++){const a=b[i],c=b[i+lag];r+=a*c;m+=a*a+c*c;}nsdf[lag]=m>0?2*r/m:0;}
+  let peaks=[],maxV=0,i=minLag;
+  while(i<maxLag&&nsdf[i]>0)i++;
+  while(i<maxLag){while(i<maxLag&&nsdf[i]<=0)i++;let pk=-1,pv=-1;while(i<maxLag&&nsdf[i]>0){if(nsdf[i]>pv){pv=nsdf[i];pk=i;}i++;}if(pk>0){peaks.push(pk);if(pv>maxV)maxV=pv;}}
+  if(maxV<0.6){mic.f=0;return;}
+  const lag=peaks.find(p=>nsdf[p]>=maxV*0.88);
+  const a=nsdf[lag-1],c=nsdf[lag],d=nsdf[lag+1];
+  const sh=(a-d)/(2*(a-2*c+d)||1);
+  const f=sr/(lag+(isFinite(sh)?Math.max(-1,Math.min(1,sh)):0));
+  mic.f=(f>70&&f<1200)?f:0;
+}
+// 把頻率換成「第幾個音」+ 偏差
+function classify(f){
+  if(!f) return null;
+  const rel=12*Math.log2(f/doHz), r=Math.round(rel), cents=(rel-r)*100, pc=((r%12)+12)%12;
+  return {i:(pc in PC2I)?PC2I[pc]:-1, cents, pc};
+}
+// 穩定判斷：同一個音唱夠久才算
+const hold={idx:null,t:0,fired:false,block:null,sil:0};
+function micStep(dt){
+  if(!mic.on) return;
+  if(performance.now()<muteUntil){ hold.idx=null; hold.t=0; showSing(null); return; }
+  detect();
+  const k=classify(mic.f); showSing(k);
+  if(!k){ hold.sil+=dt; if(hold.sil>0.08){hold.block=null;} hold.idx=null; hold.t=0; hold.fired=false; return; }
+  hold.sil=0;
+  const cur=(k.i>=0&&Math.abs(k.cents)<=42)?k.i:-1;
+  if(cur!==hold.idx){ hold.idx=cur; hold.t=0; hold.fired=false; }
+  else hold.t+=dt;
+  if(cur>=0&&cur!==hold.block&&hold.t>0.12&&hold.block!==null) hold.block=null;
+  if(cur<0||hold.fired||cur===hold.block) return;
+  const want=expected();
+  const need=(want===null||cur===want)?0.2:0.42;
+  if(hold.t>=need){ hold.fired=true; hold.block=cur; input(cur,'mic'); }
+}
+let singLast=0;
+function showSing(k){
+  if(mode!=='mic'){return;}
+  const now=performance.now();
+  if(!k){ if(now-singLast>250){$('singNote').textContent='—';$('needle').style.left='33px';lightKey(-1);} return; }
+  singLast=now;
+  $('singNote').textContent=k.i>=0?N[k.i].n:'♯';
+  $('singNote').style.color=k.i>=0?N[k.i].c:'#999';
+  $('needle').style.left=(33+Math.max(-50,Math.min(50,k.cents))*0.66)+'px';
+  lightKey(Math.abs(k.cents)<=42?k.i:-1);
+}
+let litKey=-1;
+function lightKey(i){ if(i===litKey) return; if(litKey>=0) keyEls[litKey].classList.remove('on'); litKey=i; if(i>=0) keyEls[i].classList.add('on'); }
+
+/* ---------- 遊戲狀態 ---------- */
+let mode='touch', play='none', cur=0, pos=0, mistakes=0, buf=[], listening=false;
+function expected(){ return play==='spell'?SPELLS[cur].seq[pos]:null; }
+
+const keyEls=[];
+N.forEach((nt,i)=>{const b=document.createElement('button');b.className='key';b.style.background=nt.c;
+  b.innerHTML=nt.n+'<small>'+nt.j+'</small>';
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(play==='none'||listening)return;
+    const hi=(play==='spell'&&i===0&&pos>0&&SPELLS[cur].seq.slice(0,pos).some(x=>x>=S));
+    playNote(i,hi);input(i,'tap');});
+  $('keys').appendChild(b);keyEls.push(b);});
+
+function renderNotes(){
+  const box=$('notes'); box.innerHTML='';
+  if(play!=='spell'){ return; }
+  SPELLS[cur].seq.forEach((x,k)=>{const d=document.createElement('div');d.className='nb'+(SPELLS[cur].seq.length>6?' sm':'')+(k<pos?' done':'')+(k===pos?' cur':'');
+    d.style.background=N[x].c;d.innerHTML=N[x].n+'<small>'+N[x].j+'</small>';box.appendChild(d);});
+}
+function toast(t,ms){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',ms||1400);}
+
+function input(i,src){
+  if(play==='spell'){
+    const sp=SPELLS[cur];
+    if(i===sp.seq[pos]){
+      pos++; sparkle(i); renderNotes();
+      const done=$('notes').children[pos-1]; if(done){done.classList.add('lit');setTimeout(()=>done.classList.remove('lit'),250);}
+      if(pos>=sp.seq.length) win();
+    } else {
+      mistakes++; const c=$('notes').children[pos]; if(c){c.classList.remove('bad');void c.offsetWidth;c.classList.add('bad');}
+      fizzle(i); toast('那是 '+N[i].n+'，要唱 '+N[sp.seq[pos]].n+' 喔',1300);
+    }
+  } else if(play==='free'){
+    sparkle(i); buf.push(i); if(buf.length>12) buf.shift();
+    for(let k=SPELLS.length-1;k>=0;k--){const sq=SPELLS[k].seq;
+      if(prog[SPELLS[k].id]&&buf.length>=sq.length&&sq.every((x,j)=>buf[buf.length-sq.length+j]===x)){
+        cast(SPELLS[k].id); chime(); toast(SPELLS[k].em+' '+SPELLS[k].name+'！',1600); buf=[]; break;}}
+  }
+}
+function startSpell(i){
+  cur=i; pos=0; mistakes=0; play='spell'; hideAll();
+  $('title').textContent=SPELLS[i].em+' '+SPELLS[i].name;
+  $('spellName').textContent=SPELLS[i].tip||(mode==='mic'?'照著亮起來的音符，一個一個唱出來':'照著亮起來的音符，一個一個按');
+  $('freeHint').style.display='none'; $('bListen').style.display='';
+  renderNotes(); hold.block=null;
+  setTimeout(()=>listen(),400);
+}
+function startFree(){
+  play='free'; buf=[]; hideAll(); $('title').textContent='✨ 自由魔法';
+  $('spellName').textContent='學會的咒語：'+(SPELLS.filter(s=>prog[s.id]).map(s=>s.em).join(' ')||'還沒有，先去魔法書學一個吧');
+  $('freeHint').style.display='block'; $('bListen').style.display='none'; renderNotes();
+}
+function listen(){
+  if(play!=='spell'||listening) return;
+  listening=true; const sq=SPELLS[cur].seq, step=0.42; let hiSeen=false;
+  const els=[...$('notes').children];
+  sq.forEach((x,k)=>{ if(x>=S) hiSeen=true; const hi=(x===D&&k>0&&hiSeen);
+    tone(noteHz(x,hi?1:0),0.38,mode==='mic'?0.16:0.22,k*step);
+    setTimeout(()=>{const e=els[k];if(e){e.classList.add('lit');setTimeout(()=>e.classList.remove('lit'),300);}},k*step*1000);});
+  setTimeout(()=>{listening=false;},sq.length*step*1000+200);
+}
+function win(){
+  const sp=SPELLS[cur]; play='none';
+  const stars=mistakes===0?3:mistakes<=2?2:1;
+  const first=!prog[sp.id]; prog[sp.id]=Math.max(prog[sp.id]||0,stars); saveProg();
+  cast(sp.id); chime();
+  setTimeout(()=>{
+    $('winEm').textContent=sp.em; $('winTitle').textContent=sp.name+'成功！';
+    $('winStars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
+    $('winMsg').textContent=sp.msg+(stars<3?'（唱錯 '+mistakes+' 次）':'');
+    const last=cur>=SPELLS.length-1; $('bNext').style.display=last?'none':'';
+    if(last&&first) $('winMsg').textContent=sp.msg+' 十個魔法全部學會了，你是最棒的小魔法師！';
+    $('ovWin').classList.remove('hide');
+  }, sp.id==='boss'?3600:2200);
+}
+function hideAll(){['ovStart','ovPerm','ovCal','ovBook','ovWin'].forEach(id=>$(id).classList.add('hide'));}
+function openBook(){
+  play='none'; hideAll(); $('title').textContent='小魔法 Do Re Mi';
+  const bk=$('book'); bk.innerHTML='';
+  SPELLS.forEach((s,i)=>{const b=document.createElement('button');const ok=unlocked(i);b.className='sp'+(ok?'':' lock');
+    const st=prog[s.id]?'★'.repeat(prog[s.id])+'☆'.repeat(3-prog[s.id]):'';
+    b.innerHTML='<span class="em">'+(ok?s.em:'🔒')+'</span>'+s.name+'<span class="ns">'+(ok?s.seq.map(x=>N[x].n).join(' '):'先學會上一個')+'</span><span class="st">'+st+'</span>';
+    b.onclick=()=>{ if(!ok){toast('先學會「'+SPELLS[i-1].name+'」',1200);return;} startSpell(i); };
+    bk.appendChild(b);});
+  const n=SPELLS.filter(s=>prog[s.id]).length;
+  $('bookSub').textContent=n?'已學會 '+n+' / '+SPELLS.length+' 個魔法':'先從第一個咒語開始吧';
+  $('bReCal').style.display=mode==='mic'?'':'none';
+  $('ovBook').classList.remove('hide');
+}
+
+/* ---------- 開始流程 ---------- */
+function micBlockedHere(){
+  if(!window.isSecureContext) return 'insecure';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return 'nomedia';
+  try{const fp=document.permissionsPolicy||document.featurePolicy;if(fp&&fp.allowsFeature&&!fp.allowsFeature('microphone'))return 'frame';}catch(e){}
+  return '';
+}
+const PAGE_URL_HINT='在 Claude 裡面的預覽視窗不能用麥克風。<br><b>請用手機的 Safari 或 Chrome 打開這個網址：</b><br>dorothywang0118.github.io/ckick-voice/doremi/';
+function permError(h){$('permErr').innerHTML=h;$('permErr').style.display='';}
+function deniedHelp(){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  return '麥克風被拒絕了。要重新打開：<br>'+(ios?'・Safari：點網址列左邊的「<b>aA</b>」→「網站設定」→「麥克風」改成「允許」，再重新整理。':'・Chrome：點網址列左邊的圖示 →「權限」→「麥克風」改成「允許」，再重新整理。');}
+$('bMic').onclick=()=>{ ac(); hideAll(); $('ovPerm').classList.remove('hide'); $('permErr').style.display='none';
+  const why=micBlockedHere(); $('bPermAsk').style.display=why?'none':'';
+  if(why==='frame') permError(PAGE_URL_HINT); else if(why) permError('這個瀏覽器現在不能用麥克風。iPhone 請用 Safari，Android 請用 Chrome 打開。<br>'+PAGE_URL_HINT); };
+$('bPermAsk').onclick=async()=>{
+  $('bPermAsk').textContent='等你按「允許」…'; $('permErr').style.display='none';
+  try{ await startMic(); mode='mic'; $('sing').style.display='flex'; openCal(); }
+  catch(e){ $('bPermAsk').textContent='再試一次'; const n=e&&e.name||'';
+    if(n==='NotAllowedError'||n==='SecurityError') permError(micBlockedHere()==='frame'?PAGE_URL_HINT:deniedHelp());
+    else if(n==='NotReadableError') permError('麥克風正在被別的 App 使用，關掉再試一次。');
+    else permError('打不開麥克風（'+(n||'未知原因')+'）。<br>'+PAGE_URL_HINT); }
+};
+$('bPermTouch').onclick=()=>{ mode='touch'; ac(); openBook(); };
+$('bPermBack').onclick=()=>{ hideAll(); $('ovStart').classList.remove('hide'); };
+$('bTouch').onclick=()=>{ mode='touch'; ac(); openBook(); };
+
+let cal=null;
+function openCal(){ hideAll(); $('ovCal').classList.remove('hide'); cal={t:0,v:[]}; $('calFill').style.width='0'; $('calMsg').textContent='等你開口…'; }
+$('bCalHear').onclick=()=>tone(261.63,1.0,0.2);
+$('bCalSkip').onclick=()=>{ cal=null; doHz=261.63; store('drm_do',doHz); openBook(); };
+$('bReCal').onclick=()=>openCal();
+function calStep(dt){
+  if(!cal) return;
+  if(performance.now()<muteUntil) return;
+  detect();
+  if(mic.f){ cal.v.push(mic.f); cal.t+=dt; $('calMsg').textContent='很好，繼續唱～'; }
+  else if(cal.t>0){ cal.t=Math.max(0,cal.t-dt*1.5); if(cal.t===0){cal.v=[];$('calMsg').textContent='聲音斷掉了，再唱一次「Do～」';} }
+  $('calFill').style.width=Math.min(100,cal.t/1.8*100)+'%';
+  if(cal.t>=1.8){
+    const v=cal.v.slice(Math.floor(cal.v.length*0.3)).sort((a,b)=>a-b); let f=v[v.length>>1];
+    while(f>600) f/=2; while(f<110) f*=2;
+    doHz=f; store('drm_do',f); cal=null;
+    tone(noteHz(0),0.4,0.15); tone(noteHz(1),0.4,0.15,0.35); tone(noteHz(2),0.6,0.15,0.7);
+    $('calMsg').textContent='記住了！這就是你的 Do。'; setTimeout(openBook,1300);
+  }
+}
+$('bBook').onclick=()=>openBook();
+$('bListen').onclick=()=>listen();
+$('bFree').onclick=()=>startFree();
+$('bHome').onclick=()=>{ hideAll(); play='none'; $('ovStart').classList.remove('hide'); };
+$('bNext').onclick=()=>startSpell(Math.min(cur+1,SPELLS.length-1));
+$('bAgain').onclick=()=>startSpell(cur);
+$('bToBook').onclick=()=>openBook();
+addEventListener('keydown',e=>{const k='1234567'.indexOf(e.key); if(k>=0&&play!=='none'){playNote(k);input(k,'tap');}});
+
+/* ---------- 花園畫面 ---------- */
+const cv=$('cv'), cx=cv.getContext('2d');
+let W=400,H=400,DPR=1;
+function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2);cv.width=r.width*DPR;cv.height=r.height*DPR;W=r.width;H=r.height;}
+addEventListener('resize',resize);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const BOSS=new Image(); BOSS.src='data:image/webp;base64,UklGRsYeAABXRUJQVlA4WAoAAAAQAAAA7wAA7wAAQUxQSPwGAAABCmv4/xuSXJ3peXaMHcZrxlYPYy5iZ23ETl4ll4PYtm1nbeNq0L3Z6bvbs97xdJ8Xo+6qc/6/t/86JyImgHWZmj+07NYHKl759Ld1/w3u2NsqI/bgnp0N/17y1etVD9xaNiQ/VcCYMaB45pOfLKk70CbjyPvrFn/y5MziARnE8w0454FP1+2VDt5rPn3ADvARbfAVTy3aIV1p+akrBlMru+TBX3d6rmZrSrLJlD/2lZqIVCDXvDwmj0D5V7walAoNvHJFHmmSip8OSOXyU8VJVDlq9sIOqWRjZzNFTn/u/1Lh5rnTiJFy+ZctUvH2SzZ0yJy0XGqRTQYNzIQ1njZXT0jXX9otq6RWV97Ceku8aoXU7jKTqLHSHz0t2yJdjXitVWq66akBOsq4KyQ1HpyTop3SpVLzv5yhl7y/N0nt7380RyPlayUJVxtdpD3SLIloHmEtHP+zJOTPRgNTd0hSWlZd5rOSnM8apY36TRKURynssoAkKV+qrNtaJFHtbWpKrpSENckKyv9Akvb9POUMW+QRd8FQxRy/VZKXjVJOrfUIbKxC/NskiY1fGeeGJJFDrIhzw5LMYVaCPyQJHfIr4JSgJPW2U1x3bK1H7Bp22eCtktxbBrsqd6FHcJvrouQPJMk/SHZPhSR6hWtuk2Sf75KLm+nWdLErhgUk4XmoCzJ/laS3xnEJT3rEN46bEKEe3+qw0Ts88lvjqJSfPADZOOlhD8KHHFR2EAMucUzOOg9Ek+OUv3kwGocUNeNg/I5IWyqBXMJOuE1CeZsDBoewCNn4vSzBNHErbUXDlsQp6RcJp0mKz9VRPPiquKSt8gBdyfG4xYPUxCF1NSY2NXYTPFBNzDLWo2JNrCZ4sHKMUpbjsszE5pIILmxi4vtKAvulLxantyBjT43FSxLaF2NwVCM2jdy3uRJc26ekxegs7teXs9vRaee+PCnhNX3IDeDDtnfjoviw7d0rHsAv9yo3iFAgpzdjoghFxvTmFQnxy73IqsGoJrun4g6MjO3pQQ/kB3pI+BUly90NDKMUHtjdFRJm7q4ap6puEv/A6Q9flyNCODUc3qU0ihOXdLnHA9p0+Qgpy8xpa5BanyH4yF1I7R/EfJYHdTnzZKymMVdiVcEJn2H1Cactx2plekEQq+2FIw5i1WTPbceq/byJUax44kMSbFuNln0Drde/ROuLRWgt2IzWpnq06hrQ4ka0Gg+gtb8NrdYoWhxBi1vQsvvQMo1ohRvQ2l6PVt0mtDYuQOuPL9D6/DW0XqtGq+ohtOzEKFY8sbwdq/bzhh7EikcUBLH6szBtOVYr0xI+w+pjwRVY/YN5ElbTmM/Cqoz5yF1I7R3AnLYGqbVpgvkjpCwz8z1ImS6lQEVLuxwRwilkuiQuwOmPxC5cjZPlbq/E6YruBjWi1Gi68/2G0q++7vhhlB4UPZZ0YGSKe8quxagmqyd+BSPLvRwbQSg6pje5QYQCtjf8KkKviF5fEcWHx/cuP4hPMK93/DQ+T4k+FnWgY/x9SVqKzpKkvvB8dOaJPg9oxKbxqL7xS9i8xDE8ow0ZNrFI/AYZa2LBYyK48BgR07Q1uKxKiw1PwWUyxzhzIyobTKx4IioTOebp6zBZmx47vhWTWziOaasQsRwPviqKBxsR134/4cH94sNFLWhYP8f7eTQsx31QCIsGEz++DYv57MCUBUiYFCfwGU04NBl25l9weEw4NGcdCmv7O4XLDmLApcK5j2DwCDs49RcEjHUSHxum385jhLOnRKjHk4XDE56hHic4jbN+px1b4fzhQcoFLbvxkma6mYvZnbfRbT67tYJqFeza5A9o9n6Sezh3IcVsLrt58BZ62cHs7mNrqVXDwu2nbqNV8BR2vz9EqYazhQrPC9MpfA6r8dwQlUIsVOkP0ijoZ3WeWkOhGsMqPW4LfTYfK9Q6ZAF1/mCh2rwPaPN+rlBvciVlKpJZybe3UMXexqq+NEATNkLdI36hiLGs8owno9RgkyEUPyFEi4YJQv3H/kgJe4zQYerDzVRoeihVaLJsNQ1sGesz929N+jv4Vyu0WrxYdwv8rNv0Oxt0tv3ONKHh4W9GddX50hCh6csW6YkvEvpOvnWDfjZOShFaz56xSS+bLAvt95+1VR9bZvUXJMyZs0EPbHIEGTOv/alDdebHazIFKROL39ytMvtmsY/pOeTuFZ1qsisMC6KmlL/wp3osmxRB2cJr32lQCZtrCwV9D73m3YAagvaaQwWVC85/bMked/ESe36BoHXCyBtfXbHXHXtX8I0jEwTJk4Zdar/7T5uT2HxrLx2WJGifO+KyeU9/vz7c3BkPa8Lrv+d5l43IFSgmZh1+3Ng5lU99tXRZoDXSQ7Sz+d9Ll3z+ZOWcsccdnuUTmgRWUDggpBcAADBiAJ0BKvAA8AA+YSySRyQiP6EkcxwL8AwJZW5DXlkOpEWgeoBiAGvlxL+AH6AfyvVJfwA/QD+VwJX+AHoKX6n5n1uyDEakTtrHDg/2YP+j6tNuBzxHm1b83vT3+EwZ7+sfi54Sf47pRPNX67+1H7wdFLrTzV/kf2q/V/3/90fZfv9+S/9n6gX49/Sf8l+UvCfAA/P/6j/re7C9JPsp7AX6p/7rkOqAf89/v3/o/yPsK/8/+a/M73MfTv/p/zPwGfzn+3f9v13vY16O37aGd8ge6m7ATJNbMpXQ4wRIhPwDgG2pYeiAs4NVwV4l2iy2068wFDA53Zf/5JJv7C6Lah4H8ELW9qUiqsIPQSVAv4tnMvp2aVcwR+yzF2AVPdiKAOgTuAklYzeCDivdDWlu+geeALXd45iJjHI+WD24KErr+88cybfE9P8f9vXwlyIfpouwZGLQJQEvVniSppJC2xkWj1k2bRzRxlZcRhsCvpTe6H/9cv6wOl0oABmBot/xFbO9ZK1vqTCQ+7mWRbbC2mYxDe7LrD0wWxVJWvU2iAnG3tG7mTdYcQHY6C3vYibs+pemhY9PtK2d1mxNJede0N6SnpDJ6xkMvJ2iW9pkWv1INh2TAxDAG8vdtnAUGitG17pviNlZ1K3mp4hQgtzkReREBeDBvnjpHXiqJWCgbVsn8de5Br34wINVQMEgvnM5PDqm7n2lcImCYqyklQ4SvfItDVYQ3ZNtTl12riEtZ3ebZKsrEcPyWevICsY9IoCRXV4Zjb01ochiw1oh0D1gRDql0z9px6PqLkaFvFoiDHEACZEJPP46WfunWdqPmER83u/VYvaXpp02l2SxkLdpTKjGOPVOcf7kd3X8bnFnTEWiUz0AiQ8CJu8ErqpfrjlcWT412YmcFAey1i3fGTGEn4AzpgxkGaNQSyJ+0tfsj+XilQbJBCO6B0DhGufwkbxllBOUXZdpJUyBTz/Ym4D/Z5weUdPo7aPIl/HJN2IwtHMGRmTqQxpufSWAoRb4M5QMWE8nYRI9g1N4nU3yGDXLMB9yRFZCJvIcHnfAAP79NmgF3/y0SnEzeT2FMUABMV13WL+oeeXxWyzAh7/3fTHcnzur7bYvm8+gVuSzZwyWDAY4JdFzvdYT96Uc/+A+EEI4plIuH+TGFdxwlTnZH+bFl1sPGhkh6HoYfh3ZVCQ9290HAA69qi/qXuP/qquOM7Drf8pvWAAIP9yw2FwBA4gDq2Yb2//8cLFzYZJCoODwXU0mB0TwTKeoT949oH3oUVxNTg9Z49AAvoqIgliEAAsP0d0tf00Cf3NYrIfzLnmf5cpPWb7AAAaf3BizRDZU2wArMK3BJMAS6CqT7YcwyprXVOqreAiRLI+evmn6VunNz8dID1yGWy6mWLTYZGiuT5cvGgA76sn+noP7zONwKDZ4EyMr9DBrF2Q1hLEPwCFbG7SgxLVUfjrCSXlYETS5bfEL5X8cUp682IXQlWSQNV4fEiyuJxcXg1NgUalbEpgHdb56a9nvr8gxju2b/Z9HjEYus05hqImCsLSkprg8f+UiV/K7gn/LSTAyDXdCFq6v0MIIP/dk2017V8wvOdW+csHSx5auIpADLhbbXVgMzknQXcpBsJStBN0xrEpQ+z+/67IMZOvtT0Eph9s9+Q8dISivAUWbZmEzFZjuj9Gj7ozWLBP7HGMw/Kkbq7dUpjP7lgdicNbPDReeufRMV4pjMCDICmaDpoem2FbX/h1BpodsIS6MDeMkIoNrV9nwbS3cgg3wW4E+nM94fTnZoUCPoUMO37qJOBF9utqqkqEkQdhsPslGzHIyAB/eKFt4PAf/UsjKZzINESsVoXln1gx4DPGNmrXrvXUED/1jDPCPJY8wVcRgE2C8ZqDtvp9jj7EIWEAP9L1TPK+vydnLHHJFTHeOCjtdUXM0WAK1EckojcTi/l+zwe6+fcvfMso+UObXa7UN5PoxwjkAm1CwIlFRiBJm0w6hiXBbaoD3NaVBA4Q47OcYqYaLS2NP4Gkx3X/NHL4b92P/XgyS3K3/umgWLVt9BN0R8qI6HqbyG9xFdQ/v8+lhTKzCheRPSnRfD6igFq3XZQLtTEEhQiR4ogyfyMogQla3WX68ObGUoM8wILmtSjc9Wk7KBmRx96NmFUCLaDRLMjA52Fm5Q5nA4nESAEbLxaBj0IY9JqnQgIhWmXcCcbP72vBfPfYzHu1/+dap9PsveGCCotBDWg20rNJJ62Ew4MtJQ5KSOozNmqaReiWAqYEr4pKH7ZRTvy310c9oKe8oLIj6kmg2aH5QrGN0x39xNu/fwtqBw72GvB1ibSWZZpGi0J7IcgdLZFGImsF86LPeDUGhKtVIAxGrXfBPPRHtAyycptv1tXBiMlPp4kVPKtdAuaStLBID8njIVPefeH9N6JMCR6Dm3HQ0x/ua5l4yTbpOMEW/JdFI5BICTOw4PtbmEJrSXOG0HTx4FI7RliTYFEF/cI+2VgxwFF99FYMkx5LVjTlZjul+xcrb04rDnFs1WUU34W2ZtkjHmfcJwObJJCvkMlI0Tv27X/1jv9kKC5h0HdXZd+Y+yEmXqPEx0aabXV8/i5DcGeSg7FNziHVLXQIBffCnx7Cw35JtMHE+zmxt4S84PV/DNzAGS8y6E0GZD244y1bTCJ0T8HtJ1mUtBGCuFyrUgeIe3/bjtfDPQJFOn0csHbyVMIRjtfmaWSdz0Rv/WqvUOr/6jHEQGauWMe48jsEsWDxUrMR9yg6WroN1Qb36/pjWpjGxtTTtEbJG/j+ZuO8+FwS2orvCXZmO+I5D4QoZaPXPAjenUkwfsxONtxBOnmZ7bCzo+Nhu+AwF1GC2oZHH69ttezuwos8ujfJxpZaz60jfDxKY+fTHVpyhm3+mqdfnmOqItMaXAQSOCv6vH/2NCUnN7IIJXUxYZl6rHyybp8Cnxe4h5STv/NsxS+WsuT1r/Qs5Nw/FQbjSBAc84HTKRmvBUo5/1kQAytKvdGtOvbqXk7i/y16U8Z/C/a5h62hfaF7CKKcjfuPv3HJnyAiNFUFFGoh0SVktc8gkXrmhbGu+a/pS26aWSnYzSoOD3Dk5GYHB2ogHhwzWUQAkI7418eD0o8TW1koX1rAVNE+d8/gQDyP7vGwYabLXDICsKaW6sNimWKmLIvSwiO1amyM3vJb/581502xtsbrWjPMK/UqyFtbry0B+9pxI0YTOSh9QSv9upwLEQ14QT7xdirvQqk3bFueeWfxZ/Y9ZLjskh3eBcb1Cl1rQzuDobnZ944a1CvEcnC+wS/uuZUbtkbyDhSQTX5QT2RhO5qeBYwvznKSO/xL1+YFI2IBFCK9671c1UQ1G17aTFmdzP7tImHN49EM2+Jcasx3XcIx45cKHEMemuVCHgCafpWTNtSFvoVlML+tPiEkKatzwDS2U7/hU3sj7/W/+CHeUUs4hGrhrUl8oiE3O87yVLKY8wa9XVnf3YrAPTcsomjMnih3uH036CKeAeC1mT7Rac135J09icnuzoW/6ZnpSFJzfsEb1RoUm2cGnShsugyqoJIh6S2E47XfdfU3JuYZofhtL+u6AkPHzWyHjmDiBtqa1hgdRxfTKDoOKtRFfUeH3lDYXlI/Dtl73WcM4Q6W/DJ20Uk//JdHcqW2L1L68DtUyf4K8+yGPGOmNDB8+9BTrd2abom0DINELSh/+i/rDEPhVvSd2NO0XpnEYaWX1gPypjcJmdcAKM52H9yHfFE+sGUzfs1eWEr7F8Pl/RHFPEUpEX2CxcGEoyqgeUpRQa7CT+9/K/gdRt/UjnawzdvZlL2UU8XyOmkvJI167PUrrH2feL3mff9PqE3cytSoLw8LM8QNK51U4YrY+gI8mj/3HHQkeEbyprppaQUC7vg4R1m5gTpdAZ3OGSTjg93QGOMleSjAjfVbOt39FpXH4olIu7RoQpwdJtEUSYuljVTJ2Dp1fD8UWozgUnp7GYOfA6pv0uZz5n7SoSewjMzGvSLFyEr1kS8Q93/L6h1EKuG3KUwmZCRv35NTFXOZv1kGTdyZ2qCjlmNGGnJIJ7pMiNBTqnt9ArAEjZA7F+VhQjIREdjPMvFJ+40wSs1R6VwuGL7wwfy4X66dwPj0Qbs2nwLKLPs4rMfJpMxD+4JORm7usoYJ0lJ4pvHcS7/Yuy49GwLw2Fz9bowPIoinsgC1Pl/1UL9hQPl60afW445SWzStu8DDim0CRLtjZU5g33XHtBAllj49hHfixg6kebeXbBSDWjCxvHxCdQitYHDWJEPWZSPbVtnibBAVg2XxMVZOILsklVWQGHSD429yrsrRCYj9LpnVIWcjaVPwCSGkQ+tz3AQ8Vod3vca3f36UesnOzg6pE1gbQKA+dNNNhheb07wi4Cxc1dMAgXphVbWs8Mdz5DFxt33xdKmIJEeYovBD3taCXY316GFaUoLAgKFqpFgWkNmg4KSwH4zWFb4qaEMhosAWPGRq5nJN/3k2ODhN36SnHHEb8KR2j7VJIkOyWpOOULfCuU1etStqR9EQ/t2I2szAimH1KLc9kYm68zBEaPAx2wesZq5LpMLIvf6V1zeyuXUtcjGYacds3J5seL3NN2xbSGPMYJu4NKQpx3Gq9FMQPaKojLORonot5k7nbpCn5HJM06DV2Ujrlz3Sc7v0br/zQPti26JTuUuGU4ePr9t6Bg4G0RMDQFpBRtoEEs+5NwGfP4+d043CkqDkjV1jj6Q5QOpOo69qH7JPEWVylr3YZ1PFltuoHrjKxHv8HvxS5KLXDU8pbuS4ITrkE3f4QXWvAxOKlDHocJ51tRDaBoUfhV97/j99bs9dHgRnLlSJAJRbMRUP0RWtDp/zWiQorJOkoTqHTUojHrtfwQnIJ34sHaHqTeUe0W0xiu6IZ5Fph6nr+6+Yk7RE8jgtkEgHmKrMUzWsRlRdvTc9SfomPRWyfktsMvnEiocTYVQf7xNzMZ3W/aZlDBh//gwPv/u/eVUvnfsgIQ8EkFKrSsp7FQMzXB3IEFxXKx1Ifwx9uUL9IX/K49udAT5U3LgLAUveCD0k6pRURBNMj9sjLpYpyiQJH9KXd9UoXKJAjju+2FyToJ1JnATz9j61eWY4LmHu4OnmNOVWRruATrKUqCs7zGLJP25nZ3LfjMKsgxVq0w8UvYM+2P9QNG4oVbSru1rHJ5MTTT2rEp9NHovyhVD1nmqQWtdk91JUNxAcX/DKHMnKWy8InrXiXDmfJPKyEYyxzU+uQYte5sVyTj4vExqf7yKfmNzhD5YSZQligNQIhPz92EVBn6q5dcMQyZJeqLULQVQ+BKDujSgo5MwqwAbVmMB0n6v9gLGgFmYSJIEMG7m7wJo0GmtF3d0tkLUngPtmAzPtDuAhSgLMuickcIl1cQ0zjaLKe6j42dsGI06HKdv9J4fwQjOGQZ+IxXj+qCSElVVwEqzJ2m5fO2Z2Sg6K0pf4Yvwsw0Fl/eadmJ7Xa5QXCd+gGf9tSdH7Jd4oQ8naR41FO5eG+bKcSi/vp/LypcKXLKvhEs+H29IbgrJQ6judj6p+z78UHDIdFPuu9ZOyIaVAkuixV0Ex2Ew4UNdMnquX/s3gXbX84sTPmD1ccGPI65yVJOwVjwDLpM0dcamIw3n3QUXvwYXnhurfGyRVId8/dLYI/Ctb2aUeaXj1zCiJEnv3WhE0NsU2EJ6yjKaT6HiC1hNHtdo7upP8+7YRTwDTw8cIILe17na/aeFlhUIeLK2VQLIRtzMVtvi/4HFy+/yg8zz1CmNv5A9twzxn6P1Kma+mvxG47M7KtG4F59txHDIIr0xDea/sD7BxZJyHWNLqdySIFHgPbiQTYN53ilf3GpmNGn/a7D5EreOuRJIynxdWwI0Hks1ppJuC4StQ2R4LKh7c4OUhsMkiIDKrHfyovwo61/heFV/lbcaSUtJXYkRI6PNlLtu845WaH9a0VtHRiHJAFZAMHWumEkxR5/nWAL9WA126m96hKjC2dQkUDR/G75MHriCtwMzbPdOOfFrmLLM7zXAOdpJekBK+iUA4mH4Ky1uTnE5Rja3b/na6r6j0NKS0WuOeNbS8Lr5kdutxnFfwJtg4Y8WOIt8FYIQhYBDje8RD6GD+wO50ljihLx5wCnEhQIanGiJtwmgn/NDJ9rmGWUHKrBeSULqS9wXzUNshCzqMcIzUzdp7DkUA7W6HldIgL5webIz10yg1Kzg2SsCscpxNSvgYjdgC8v4oOyblxPa/3WUh0/MJdx3m+TDL7c5q8nr/I2J3bHIdWRpqfTZCf+ts+3wMNhdCNfarmIa7viiUXRwO3BkLN+6hdzg7WFn/QrBYfbyrqwKZC6txU/fuf29KWHiL5WNJChbJQlYltnIQvP/ycfGXb3PuvBTgkDu+YGoU/h4SkrCIRCfCAqVVir7NQfMq1x7pxrLibfad9drNf4T9rGebdXVQqTLMyLQK0XWFS7GWrwuJiPMCxy5fAh8eA8fM4KKqst9Yt9cgg+qaLG8FgzVXmR2gapKM+dl7h6O3gIlFuS4VmwjALg/sLqE6vEg4cg5h8PFyxGtBtsWT4sKg5P1eqkZtW9cGN6NNsn4pFtFnk4nDwNtFe7snRypYN3wLghL5AM3+OMOI+ltXpUpjPk+5JebEXe47XioKXEO/YOhOoy7WKb48276JgPO5rB10XQwcpIMWNgLDNsrE9rnCBDoZ9q5mbAnnVdREVsLTO2YKHQJjvAritBdTXlxAwy6ATwf3RiJ5N7xc3XtBkhXOYtQ6pXlfqnazucQZX7B0jZ4xK9bT/gtScH3mN22bCWKzWl1MMETjg5CaVjSGRmPokfsBfK7bqNKN7nBddial5LDNbYMYBvJq4kccwPfP94X+XmO0gpOwiFkcsLpuCvu6MaBWuNiGZqoE0Thx7GwkoEkM0j7K2i2n9ibh/WU5uctbsx+WEjweZshbTrJoyh1BQ06/p7fFXxRuO+OKYmVoLVz/T5fE72f8rEiXFtMR+BVCbxlpRVw3Hs81j7sxumMLe9PCxEl1Ul+qh1i/vB8/PfozClE1N0qsF7ReOGvCvtNxDTpcQ9lCHG8MyeKepdlOXnoWrr6NbHjLJ+zoQU9tlodAXSuw2qVU/5YrfyqZj4bdF/YJ+Anueqa2Q06zB5XmfY6pYIRAnvDLiuB4ojTwreatsh8VfXU8DFJgYOrCo00C6+qSzVaJ+JHNKSKtfHGWs6f7HKnnRxIRXY3efPHJhxwy2Zj2YvxoJJTDA9pu7QZEzgqkBh+qKEWAQMMJJr/Go0Ays/F2L9BKSdbEmB6uyZAbf7RLhPKKmiY2Gz/wOkmBYVByFozQ3wLO69j4Qi4l/8if5znW0gy7C8nr1eOsJAclrjrP//PZABLZ1ol6KfD0PrEUGxn/692G5/uZ7gN9Fs7kGh6r1otAswFS7unNHCAnEn195LxCejeT7s10+KuOZL62+SfvGxExNlBEuNFpTNs5GqhpBLsMgUzdEDH5WMdxwPtuny1tJtAFtyvYXHdpPgV5t3XOK0YNqmDnLQr0vT8wY4NldKchVhj0YkSjSk7fhNkutGyRqDeXb/m9z6My9dyf6dG1vfblGPkmT8pSoPz15o+7Fp4o15iA+NPeUb1Do70EJjeBYd82azACh0fO6SWmCJOqmApLM0Ww460DYLIrwq3gsZfgjkb+lj8IEgzTIFHxE5N+V88eX/+dwTq6f/h0o19ARQ553MgAAAYUQhx0eZjRGIqDTA2eDfWadiuLxs06/MfcGE3Uy7ZtKmzOrbj/7Wza2wjK38UNLOURScShmmjSIHz1/JdA2Lck+6ZMvJgoRk46QaUnPyMDxYaYhC9p/QScyR8rDD0H6vxy1bgPo465y69N1FWOjL5EHCDdZQ18mkPG1hk5KKUVaU4DMj2r5p9RycsvqQbW+MycF8AdfGZLsZXQ3yIlE59EAv35Pp7YKf5X9YCVqUe29mW/5BUPIFawRCppIaFUvGK2f1TbXtTi0keBqzuuT/n3RdUO6eoIQ1ByTFRZVMAMUWi8K6DTpke58ZHoPKa4ttLmj+UO/nLrLiONhn0w53Ubwi+ZAZiY7PoE2Mwr6f0MzRKwl9KAL8sAAAAA=';
+const world={green:0,rainbow:0,snowcap:0,flowers:[],butterflies:[],sheep:[],skyStars:[],boss:0,bossT:0};
+const fx=[]; // 暫時特效粒子
+const starsBg=Array.from({length:40},()=>({x:Math.random(),y:Math.random()*0.5,r:rnd(0.6,1.6),p:rnd(0,6)}));
+function groundY(x){return H*0.8+Math.sin(x/W*3.2+0.6)*H*0.025;}
+const wand={x:0,y:0};
+function sparkle(i){
+  const col=N[i].c; for(let k=0;k<14;k++) fx.push({type:'p',x:wand.x,y:wand.y,vx:rnd(-40,160),vy:rnd(-150,30),t:0.9,col,r:rnd(2,4.5)});
+  fx.push({type:'note',x:wand.x+10,y:wand.y-10,vx:rnd(30,70),vy:-60,t:1.2,col,txt:N[i].n});
+}
+function fizzle(){ for(let k=0;k<8;k++) fx.push({type:'p',x:wand.x,y:wand.y,vx:rnd(-30,30),vy:rnd(10,60),t:0.6,col:'#888',r:2.5}); }
+function cast(id,instant){
+  const now=instant?0:1;
+  if(id==='flower'){ const cols=['#ff8fb8','#ffd43b','#ff6b6b','#c78bff','#fff','#ffa94d'];
+    for(let k=0;k<6;k++){const x=W*(0.32+k*0.11)+rnd(-8,8);world.flowers.push({x:x/W,g:instant?1:0,d:k*0.15,col:cols[k%cols.length],h:rnd(22,34)});} }
+  else if(id==='rain'){ if(!instant){fx.push({type:'cloud',t:4.5,T:4.5});} world.greenTarget=1; if(instant) world.green=1; }
+  else if(id==='rainbow'){ world.rainbowTarget=1; if(instant) world.rainbow=1; }
+  else if(id==='meteor'){ if(!instant) for(let k=0;k<6;k++) fx.push({type:'meteor',x:rnd(0.3,1.1)*W,y:rnd(-20,H*0.15),d:k*0.35,t:1.6+k*0.35});
+    for(let k=0;k<4;k++) world.skyStars.push({x:Math.random(),y:Math.random()*0.4,r:rnd(1.6,2.6),p:rnd(0,6),big:1}); }
+  else if(id==='butterfly'){ for(let k=0;k<3;k++) world.butterflies.push({x:rnd(0.3,0.9),y:rnd(0.45,0.65),p:rnd(0,6),col:['#ff8fb8','#8fd3ff','#ffd43b'][k],vx:rnd(-1,1)}); }
+  else if(id==='snow'){ if(!instant) fx.push({type:'snow',t:5}); world.snowTarget=1; if(instant) world.snowcap=1; }
+  else if(id==='twinkle'){ for(let k=0;k<30;k++) world.skyStars.push({x:Math.random(),y:Math.random()*0.55,r:rnd(0.8,2),p:rnd(0,6)}); }
+  else if(id==='sheep'){ world.sheep.push({x:instant?rnd(0.3,0.5):1.1,dir:-1,p:rnd(0,6),tx:rnd(0.3,0.5)}); }
+  else if(id==='firework'){ if(!instant) for(let k=0;k<6;k++) fx.push({type:'fw',d:k*0.45,t:2.6+k*0.45,x:rnd(0.25,0.9)*W,y:rnd(0.1,0.35)*H,col:N[k%7].c,done:false}); world.lanterns=1; }
+  else if(id==='boss'){ world.boss=1; world.bossT=instant?3:0; if(!instant) for(let k=0;k<20;k++) fx.push({type:'heart',x:W*0.68+rnd(-60,60),y:H*0.6+rnd(-20,20),vy:rnd(-60,-25),t:rnd(2,3.5),d:rnd(0.5,1.5)}); }
+}
+SPELLS.forEach(s=>{ if(prog[s.id]) cast(s.id,true); });
+
+function drawWitch(t){
+  const x=W*0.16, y=groundY(W*0.16), s=Math.min(1.2,H/330);
+  cx.save(); cx.translate(x,y); cx.scale(s,s);
+  const bob=Math.sin(t*2)*2;
+  // 斗篷身體
+  cx.fillStyle='#7a4fd6'; cx.beginPath(); cx.moveTo(-22,0); cx.quadraticCurveTo(0,-50+bob,22,0); cx.closePath(); cx.fill();
+  cx.fillStyle='#ffd43b'; cx.beginPath(); cx.arc(0,-34+bob,3,0,7); cx.fill();
+  // 頭
+  cx.fillStyle='#ffe3cf'; cx.beginPath(); cx.arc(0,-52+bob,17,0,7); cx.fill();
+  cx.fillStyle='#4a3020'; cx.beginPath(); cx.arc(0,-56+bob,17,Math.PI*1.02,Math.PI*1.98); cx.fill();
+  cx.fillRect(-17,-58+bob,6,16); cx.fillRect(11,-58+bob,6,16);
+  cx.fillStyle='#3d2f55'; cx.beginPath(); cx.arc(-6,-50+bob,2.2,0,7); cx.arc(6,-50+bob,2.2,0,7); cx.fill();
+  cx.fillStyle='rgba(255,120,150,.5)'; cx.beginPath(); cx.arc(-10,-45+bob,3.5,0,7); cx.arc(10,-45+bob,3.5,0,7); cx.fill();
+  cx.strokeStyle='#3d2f55'; cx.lineWidth=1.6; cx.beginPath(); cx.arc(0,-46+bob,3,0.2,Math.PI-0.2); cx.stroke();
+  // 帽子
+  cx.fillStyle='#5b36b8'; cx.beginPath(); cx.ellipse(0,-66+bob,26,6,0,0,7); cx.fill();
+  cx.beginPath(); cx.moveTo(-15,-67+bob); cx.quadraticCurveTo(-4,-92+bob,10,-104+bob); cx.quadraticCurveTo(6,-86+bob,15,-67+bob); cx.closePath(); cx.fill();
+  cx.fillStyle='#ffd43b'; star5(1,-78+bob,4.5);
+  // 魔杖
+  const ang=-0.9+Math.sin(t*3)*0.12;
+  cx.translate(16,-28+bob); cx.rotate(ang);
+  cx.strokeStyle='#8a5a2b'; cx.lineWidth=3; cx.beginPath(); cx.moveTo(0,0); cx.lineTo(30,0); cx.stroke();
+  cx.fillStyle='#fff6a8'; star5(33,0,6+Math.sin(t*8)*1.2);
+  cx.restore();
+  const a=-0.9+Math.sin(t*3)*0.12;
+  wand.x=x+(16+Math.cos(a)*33)*s; wand.y=y+(-28+bob+Math.sin(a)*33)*s;
+}
+function star5(x,y,r){cx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*0.45:r;cx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}cx.closePath();cx.fill();}
+function heart(x,y,s){cx.beginPath();cx.moveTo(x,y+s*0.3);cx.bezierCurveTo(x,y,x-s*0.5,y,x-s*0.5,y+s*0.3);cx.bezierCurveTo(x-s*0.5,y+s*0.6,x,y+s*0.8,x,y+s);cx.bezierCurveTo(x,y+s*0.8,x+s*0.5,y+s*0.6,x+s*0.5,y+s*0.3);cx.bezierCurveTo(x+s*0.5,y,x,y,x,y+s*0.3);cx.fill();}
+function lerpC(a,b,t){const pa=a.match(/\w\w/g).map(h=>parseInt(h,16)),pb=b.match(/\w\w/g).map(h=>parseInt(h,16));return 'rgb('+pa.map((v,i)=>Math.round(v+(pb[i]-v)*t)).join(',')+')';}
+
+function draw(t,dt){
+  cx.setTransform(DPR,0,0,DPR,0,0);
+  // 天空
+  const g=cx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#1d1838'); g.addColorStop(0.6,'#4a3a7a'); g.addColorStop(1,'#7b5ea8');
+  cx.fillStyle=g; cx.fillRect(0,0,W,H);
+  [...starsBg,...world.skyStars].forEach(s=>{cx.globalAlpha=0.5+0.5*Math.sin(t*2+s.p);cx.fillStyle=s.big?'#fff6a8':'#fff';
+    if(s.big||s.r>1.7) star5(s.x*W,s.y*H+40,s.r*2.2); else {cx.beginPath();cx.arc(s.x*W,s.y*H+40,s.r,0,7);cx.fill();}});
+  cx.globalAlpha=1;
+  // 月亮
+  cx.fillStyle='#fff3c4'; cx.beginPath(); cx.arc(W*0.82,H*0.2,22,0,7); cx.fill();
+  cx.fillStyle='#1d1838'; cx.beginPath(); cx.arc(W*0.82+10,H*0.2-6,19,0,7); cx.fill();
+  // 彩虹
+  if(world.rainbowTarget) world.rainbow=Math.min(1,world.rainbow+dt*0.5);
+  if(world.rainbow>0){cx.save();cx.globalAlpha=0.55*world.rainbow;cx.lineWidth=7;
+    ['#ff6b6b','#ff9f43','#f5c518','#51c46a','#3fa7f5','#8e6cf5'].forEach((c,k)=>{cx.strokeStyle=c;cx.beginPath();cx.arc(W*0.6,H*0.78,W*0.42-k*7,Math.PI,Math.PI+Math.PI*world.rainbow);cx.stroke();});cx.restore();}
+  // 遠山
+  if(world.snowTarget) world.snowcap=Math.min(1,world.snowcap+dt*0.3);
+  cx.fillStyle='#3b2f66'; cx.beginPath(); cx.moveTo(0,H*0.7); cx.lineTo(W*0.25,H*0.48); cx.lineTo(W*0.5,H*0.68); cx.lineTo(W*0.72,H*0.44); cx.lineTo(W,H*0.66); cx.lineTo(W,H); cx.lineTo(0,H); cx.fill();
+  if(world.snowcap>0){cx.fillStyle='rgba(255,255,255,'+(0.9*world.snowcap)+')';
+    cx.beginPath();cx.moveTo(W*0.25,H*0.48);cx.lineTo(W*0.19,H*0.53);cx.lineTo(W*0.23,H*0.52);cx.lineTo(W*0.26,H*0.545);cx.lineTo(W*0.31,H*0.53);cx.fill();
+    cx.beginPath();cx.moveTo(W*0.72,H*0.44);cx.lineTo(W*0.65,H*0.495);cx.lineTo(W*0.7,H*0.485);cx.lineTo(W*0.73,H*0.505);cx.lineTo(W*0.79,H*0.49);cx.fill();}
+  // 草地
+  if(world.greenTarget) world.green=Math.min(1,world.green+dt*0.4);
+  cx.fillStyle=lerpC('#4d6a4f','#5fbf6a',world.green); cx.beginPath(); cx.moveTo(0,H);
+  for(let x=0;x<=W;x+=8) cx.lineTo(x,groundY(x)); cx.lineTo(W,H); cx.fill();
+  cx.fillStyle=lerpC('#3f5a42','#4fa85a',world.green);
+  for(let x=6;x<W;x+=22){const y=groundY(x);cx.beginPath();cx.moveTo(x-3,y+2);cx.lineTo(x,y-7);cx.lineTo(x+3,y+2);cx.fill();}
+  // 小燈串（生日煙火後）
+  if(world.lanterns){for(let k=0;k<9;k++){const x=W*(0.3+k*0.08),y=H*0.42+Math.sin(k*0.9)*6+k*1.5;cx.globalAlpha=0.6+0.4*Math.sin(t*4+k);cx.fillStyle=N[k%7].c;cx.beginPath();cx.arc(x,y,3.2,0,7);cx.fill();}cx.globalAlpha=1;
+    cx.strokeStyle='rgba(255,255,255,.3)';cx.lineWidth=1;cx.beginPath();for(let k=0;k<9;k++){const x=W*(0.3+k*0.08),y=H*0.42+Math.sin(k*0.9)*6+k*1.5-3;k?cx.lineTo(x,y):cx.moveTo(x,y);}cx.stroke();}
+  // 花
+  world.flowers.forEach(f=>{ if(f.d>0){f.d-=dt;return;} f.g=Math.min(1,f.g+dt*0.8);
+    const x=f.x*W, y=groundY(x), h=f.h*Math.min(1,f.g*1.6), bl=Math.max(0,(f.g-0.4)/0.6);
+    cx.strokeStyle='#3f9a4f'; cx.lineWidth=2.5; cx.beginPath(); cx.moveTo(x,y); cx.quadraticCurveTo(x+4,y-h/2,x,y-h); cx.stroke();
+    cx.fillStyle='#4fb05e'; cx.beginPath(); cx.ellipse(x+5,y-h*0.4,5,2.5,-0.5,0,7); cx.fill();
+    if(bl>0){const r=8*bl,sw=Math.sin(t*2+f.x*10)*0.15;cx.fillStyle=f.col;
+      for(let k=0;k<5;k++){const a=k*Math.PI*2/5+sw;cx.beginPath();cx.arc(x+Math.cos(a)*r*0.8,y-h+Math.sin(a)*r*0.8,r*0.6,0,7);cx.fill();}
+      cx.fillStyle='#ffd43b';cx.beginPath();cx.arc(x,y-h,r*0.4,0,7);cx.fill();} });
+  // 綿羊
+  world.sheep.forEach(s=>{ s.p+=dt*6; const sp=0.05; if(Math.abs(s.x-s.tx)>0.01){s.dir=s.tx<s.x?-1:1;s.x+=s.dir*sp*dt;} else if(Math.random()<dt*0.2) s.tx=world.boss?rnd(0.3,0.5):rnd(0.35,0.9);
+    const x=s.x*W, y=groundY(x)-12, moving=Math.abs(s.x-s.tx)>0.01, b=moving?Math.abs(Math.sin(s.p))*2:0;
+    cx.save(); cx.translate(x,y-b); cx.scale(-s.dir,1);
+    cx.fillStyle='#3d2f55'; [-8,-2,4,10].forEach((lx,k)=>cx.fillRect(lx-1.5,4,3,8+(moving&&k%2?Math.sin(s.p)*2:0)));
+    cx.fillStyle='#fff'; [[-8,0,8],[0,-4,9],[8,0,8],[0,3,9],[-4,-2,7],[5,-3,7]].forEach(([a,c,r])=>{cx.beginPath();cx.arc(a,c,r,0,7);cx.fill();});
+    cx.fillStyle='#ffe3cf'; cx.beginPath(); cx.ellipse(-15,-3,6,5,0,0,7); cx.fill();
+    cx.fillStyle='#3d2f55'; cx.beginPath(); cx.arc(-17,-4,1.2,0,7); cx.fill(); cx.restore(); });
+  // 店長
+  if(world.boss){ world.bossT+=dt; const k=Math.min(1,world.bossT/1.2), e=1-Math.pow(1-k,3);
+    const sz=Math.min(W*0.38,H*0.5), x=W*0.68, y=groundY(x)-sz*0.92+(1-e)*sz*0.6+Math.sin(t*2)*3;
+    cx.save(); cx.globalAlpha=e;
+    cx.fillStyle='rgba(255,240,180,.35)'; cx.beginPath(); cx.arc(x,y+sz*0.5,sz*0.55,0,7); cx.fill();
+    if(BOSS.complete) cx.drawImage(BOSS,x-sz/2,y,sz,sz);
+    if(world.bossT>1.3){ const bx=x-sz*0.62, by=y-6; cx.globalAlpha=Math.min(1,(world.bossT-1.3)*3);
+      cx.fillStyle='#fff'; rr(bx,by,sz*0.95,30,12); cx.fill(); cx.beginPath(); cx.moveTo(bx+sz*0.7,by+30); cx.lineTo(bx+sz*0.8,by+40); cx.lineTo(bx+sz*0.82,by+30); cx.fill();
+      cx.fillStyle='#3d2f55'; cx.font='800 '+Math.max(12,Math.min(15,sz*0.11))+'px sans-serif'; cx.textAlign='center'; cx.textBaseline='middle';
+      cx.fillText('唱得好好聽～ ♪',bx+sz*0.475,by+15); }
+    cx.restore(); }
+  // 蝴蝶
+  world.butterflies.forEach(b=>{ b.p+=dt; b.x+=Math.sin(b.p*0.7)*dt*0.06; b.y+=Math.cos(b.p*1.1)*dt*0.04; b.x=Math.max(0.28,Math.min(0.95,b.x));
+    const x=b.x*W,y=b.y*H,f=Math.abs(Math.sin(b.p*10)); cx.fillStyle=b.col;
+    cx.beginPath();cx.ellipse(x-5*f,y-3,6*f+1,5,-0.4,0,7);cx.ellipse(x+5*f,y-3,6*f+1,5,0.4,0,7);cx.fill();
+    cx.beginPath();cx.ellipse(x-4*f,y+4,4*f+1,3,0.4,0,7);cx.ellipse(x+4*f,y+4,4*f+1,3,-0.4,0,7);cx.fill();
+    cx.fillStyle='#3d2f55';cx.fillRect(x-1,y-5,2,11); });
+  drawWitch(t);
+  // 特效
+  for(let i=fx.length-1;i>=0;i--){ const p=fx[i];
+    if(p.d>0){p.d-=dt;continue;}
+    p.t-=dt; if(p.t<=0){fx.splice(i,1);continue;}
+    if(p.type==='p'){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;cx.globalAlpha=Math.min(1,p.t*1.5);cx.fillStyle=p.col;star5(p.x,p.y,p.r*1.6);cx.globalAlpha=1;}
+    else if(p.type==='note'){p.x+=p.vx*dt;p.y+=p.vy*dt;cx.globalAlpha=Math.min(1,p.t);cx.fillStyle=p.col;cx.font='900 20px sans-serif';cx.textAlign='center';cx.textBaseline='middle';
+      cx.strokeStyle='#fff';cx.lineWidth=4;cx.strokeText(p.txt,p.x,p.y);cx.fillText(p.txt,p.x,p.y);cx.globalAlpha=1;}
+    else if(p.type==='cloud'){const a=Math.min(1,(p.T-p.t)*2,p.t*2);cx.globalAlpha=a;cx.fillStyle='#dfe6f5';
+      const x=W*0.6,y=H*0.22;[[0,0,26],[28,-8,30],[58,0,24],[-26,4,18]].forEach(([dx,dy,r])=>{cx.beginPath();cx.arc(x+dx-20,y+dy,r,0,7);cx.fill();});
+      cx.strokeStyle='#8fd3ff';cx.lineWidth=2;for(let k=0;k<26;k++){const rx=x-50+((k*37)%110),ry=y+20+((t*260+k*53)%(groundY(rx)-y-20));cx.beginPath();cx.moveTo(rx,ry);cx.lineTo(rx-2,ry+9);cx.stroke();}cx.globalAlpha=1;}
+    else if(p.type==='snow'){cx.fillStyle='#fff';cx.globalAlpha=Math.min(1,p.t);for(let k=0;k<50;k++){const sx=((k*71)%W)+Math.sin(t+k)*10,sy=(t*40+k*97)%H;cx.beginPath();cx.arc(sx,sy,1.5+(k%3),0,7);cx.fill();}cx.globalAlpha=1;}
+    else if(p.type==='meteor'){p.x-=260*dt;p.y+=140*dt;const gr=cx.createLinearGradient(p.x,p.y,p.x+60,p.y-32);gr.addColorStop(0,'#fff');gr.addColorStop(1,'rgba(255,255,255,0)');
+      cx.strokeStyle=gr;cx.lineWidth=3;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x+60,p.y-32);cx.stroke();}
+    else if(p.type==='fw'){ if(!p.done){p.done=true;p.age=0;} p.age+=dt; const r=Math.min(1,p.age/0.8)*60, a=Math.max(0,1-p.age/2.2);
+      if(p.age<0.4){cx.fillStyle='#fff';cx.beginPath();cx.arc(p.x,p.y+(0.4-p.age)*300,2.5,0,7);cx.fill();}
+      else {cx.globalAlpha=a;cx.fillStyle=p.col;for(let k=0;k<16;k++){const an=k*Math.PI/8;cx.beginPath();cx.arc(p.x+Math.cos(an)*r,p.y+Math.sin(an)*r+p.age*12,2.6,0,7);cx.fill();}cx.globalAlpha=1;} }
+    else if(p.type==='heart'){p.y+=p.vy*dt;p.x+=Math.sin(p.t*4)*0.6;cx.globalAlpha=Math.min(1,p.t);cx.fillStyle='#ff6b9a';heart(p.x,p.y,12);cx.globalAlpha=1;}
+  }
+}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath();}
+
+let last=0;
+function loop(ts){
+  const t=ts/1000, dt=Math.min(0.05,last?t-last:0.016); last=t;
+  if(cal) calStep(dt); else if(play!=='none'&&!listening) micStep(dt); else if(mic.on&&!cal){ if(performance.now()>=muteUntil){detect();showSing(classify(mic.f));} }
+  draw(t,dt);
+  requestAnimationFrame(loop);
+}
+resize(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
